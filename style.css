@@ -42,6 +42,11 @@ textarea{width:100%;font:16px/1.5 "Noto Sans TC",sans-serif;padding:10px;border:
 #rank{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:13px;color:var(--mute)}#rank b{font:700 20px/1.2 var(--kai);color:var(--ink)}
 #rank div{height:12px;border:1.5px solid var(--ink);background:var(--white)}#rank i{display:block;height:100%;background:#5f6e45}
 #job{border-block:1px solid var(--line);padding:8px 0;font-size:15px}#job b{font:700 18px/1.4 var(--kai)}
+/* 五子棋：橫線是印的，直線是手畫的 */
+#goban:not(:empty){display:grid;grid-template-columns:repeat(9,1fr);background:var(--white);border:1.5px solid var(--ink);max-width:360px;width:100%;margin:auto}
+#goban button{min-height:0;aspect-ratio:1;padding:0;border:0;border-bottom:1px solid #7d9797;border-right:2px solid #34507a;background:none;display:grid;place-items:center}
+#goban button:nth-child(9n){border-right:0}#goban button:nth-child(2n){border-right-width:1.5px}
+#goban i{width:74%;aspect-ratio:1;border-radius:50%;border:2px solid var(--ink)}#goban .b i{background:var(--ink)}#goban .w i{background:var(--white)}#goban .last{background:#e8d58f}
 /* 突發狀況通報 */
 .alert{background:var(--red);color:var(--white);font:700 17px/1.4 var(--kai);padding:6px 10px;margin-bottom:6px;animation:alert .3s steps(2) 3}
 @keyframes alert{50%{background:var(--ink)}}

@@ -3,11 +3,21 @@
 //     push：正在拉，玩家可以按住用力（直接改 me.loud）；pop、sfx：畫面上的狀聲字和音效
 //     still：玩家碰到螢幕就等於按 0（升旗立正）；clench：要一直按住，放開就等於按 0（夾緊）
 //   {k:'ask', title, text, opts, doors, alert} 停下來讓玩家選；alert 是紅色通報；回傳選項編號，點門回傳 100+門號
+// 9×9 五子棋。格子：0 空、1 玩家、2 鄰兵
+const Five = (() => {
+  const D = [[1, 0], [0, 1], [1, 1], [1, -1]], at = (A, x, y) => x < 0 || y < 0 || x > 8 || y > 8 ? -1 : A[y * 9 + x];
+  // 從 i 往 (dx,dy) 兩邊數同色的有幾顆，以及兩端有幾邊還空著
+  const line = (A, i, who, [dx, dy]) => { let n = 1, open = 0; for (const s of [1, -1]) { let x = i % 9 + dx * s, y = (i / 9 | 0) + dy * s; while (at(A, x, y) === who) { n++; x += dx * s; y += dy * s; } if (at(A, x, y) === 0) open++; } return [n, open]; };
+  const win = (A, i) => D.some(d => line(A, i, A[i], d)[0] >= 5);
+  const worth = (A, i, who) => D.reduce((s, d) => { const [n, o] = line(A, i, who, d); return s + (n >= 5 ? 1e5 : o ? [0, 1, 8, 60, 900][n] * o * o : 0); }, 0);
+  const move = (A, who, r) => { let best = -1, top = -1; A.forEach((c, i) => { if (c) return; const v = (worth(A, i, who) * 1.2 + worth(A, i, 3 - who) + 4 - Math.abs(i % 9 - 4) / 2 - Math.abs((i / 9 | 0) - 4) / 2) * (.6 + r() * .8); if (v > top) { top = v; best = i; } }); return best; };
+  return { win, move };
+})();
 const Day = (() => {
   const DT = 0.25, H = (h, m) => h * 60 + m, CLOSE = 1260;
   const WIN = [['起床前', 330, 380, 1], ['早餐後下課', H(7, 30), H(7, 50)], ['上午第一節下課', H(8, 50), H(9, 0)], ['上午第二節下課', H(9, 50), H(10, 10)],
     ['午餐後', H(12, 10), H(12, 30)], ['午休', H(12, 30), H(13, 20), 1], ['下午第一節下課', H(14, 10), H(14, 20)], ['下午第二節下課', H(15, 10), H(15, 30)],
-    ['下午第三節下課', H(16, 20), H(16, 30)], ['晚餐後', H(18, 20), H(18, 40)], ['盥洗與手機時間', H(19, 30), CLOSE, 1]]
+    ['下午第三節下課', H(16, 20), H(16, 30)], ['晚餐後', H(18, 20), H(18, 40)], ['手機時間', H(19, 30), CLOSE, 1]]
     .map(([name, start, end, off], k) => ({ k, name, start, end, off: !!off, hard: k === 4 ? H(13, 20) : end }));
   // 一天的課表：[開始, 名稱, 場景]。下課時段在 WIN，這裡是下課以外的每一格
   const SCHED = [[330, '起床前', 'dark2'], [360, '起床、整內務、盥洗', 'barrack'], [380, '集合、早點名', 'tent'], [400, '打掃環境', 'clean'], [415, '帶隊唱歌進餐廳', 'march'], [420, '早餐', 'meal'], [440, '回寢室整裝', 'barrack'],
@@ -23,10 +33,13 @@ const Day = (() => {
   const say = n => String(n).padStart(3, '0').replace(/\d/g, d => '洞么兩三四五六拐八鉤'[d]); // 軍中數字念法
 
   const KIND = [['閃電型', '拉得快，憋不久', 5, 7, 75, 115], ['標準型', '拉屎時間普通', 7, 10, 110, 180], ['慢工型', '要拉很久', 11, 13, 130, 210], ['敏感型', '來得很急', 6, 9, 65, 105]];
+  const TOUGH = .53; // 難度：能憋的時間打幾折。調小就更難，改完用 balance 看 smart 的成功率（目標約七成）
+  // 便意什麼時候來：四分之三在白天，四分之一晚餐前後才來（才會遇到洗澡和手機時間）
+  const late = z => z < .74 ? 358 + z / .74 * 472 : 940 + (z - .74) / .26 * 200;
   function deal(seed) {
     const r = rng(seed ^ 0x5bd1e995), U = (a, b) => a + r() * (b - a), k = KIND[r() * 4 | 0], base = Math.round(U(k[2], k[3]));
     const x = r(), type = x < .56 ? 0 : x < .67 ? 1 : x < .78 ? 2 : x < .89 ? 3 : 4;
-    return { seed, co: r() < .5 ? '二' : '三', no: 1 + (r() * 100 | 0), pref: r() < .6 ? 'sit' : 'squat', rain: r() < .28, wake: r() < .2, guest: r() < .38, gunEarly: r() < .5, septic: r() < .12, kind: k[0], note: k[1], base, dur: Math.max(4, base + U(-1.2, 1.2)), urge: Math.round(U(358, 830)), hold: Math.round(U(k[4], k[5]) / 5) * 5, lag: U(20, 60),
+    return { seed, co: r() < .5 ? '二' : '三', no: 1 + (r() * 100 | 0), pref: r() < .6 ? 'sit' : 'squat', rain: r() < .28, wake: r() < .2, guest: r() < .38, gunEarly: r() < .5, septic: r() < .12, kind: k[0], note: k[1], base, dur: Math.max(4, base + U(-1.2, 1.2)), urge: Math.round(late(r())), hold: Math.round(U(k[4], k[5]) * TOUGH / 5) * 5, lag: U(20, 60),
       paper: 3 + (r() * 4 | 0), days: 2 + (r() * 3 | 0), type, gunLate: r() < .5, plan: ['整天在營區操課', '上午打靶', '下午打靶', '上午行軍', '下午行軍'][type], gun: type > 0 || r() < .4 };
   }
 
@@ -36,12 +49,12 @@ const Day = (() => {
       this.t = 330; this.queue = []; this.k = -1; this.r = rng(c.seed ^ 0x2f0a11);
       this.st = Array.from({ length: P.stalls }, () => { const x = r(); return { free: 0, dead: false, shut: 0, m: null, a: 0, dirt: x < .5 ? 0 : x < .72 ? 1 : x < .84 ? 2 : x < .91 ? 3 : x < .95 ? 4 : x < .98 ? 5 : 6 }; });
       shuf([...this.st.keys()], r).forEach((i, n) => this.st[i].squat = n > 5); // 15 間裡 6 間坐式、9 間蹲式
-      this.st.forEach((x, i) => { if (r() < (c.septic ? .4 : .09)) { x.dead = true; x.dirt = 6; } }); if (this.st.filter(x => !x.dead).length < 5) this.st.slice(0, 5).forEach(x => { x.dead = false; x.dirt = Math.min(x.dirt, 2); });
+      this.st.forEach((x, i) => { if (r() < (c.septic ? .45 : .22)) { x.dead = true; x.dirt = 6; } }); if (this.st.filter(x => !x.dead).length < 5) this.st.slice(0, 5).forEach(x => { x.dead = false; x.dirt = Math.min(x.dirt, 2); });
       this.men = Array.from({ length: P.people + (c.guest ? 40 : 0) }, (_, i) => {
         const x = r() * 100, rest = 100 - P.morning; let urge;
         if (x < P.morning) urge = N(410, 40); else if (x < P.morning + rest * .6) urge = [440, 725, 1090][r() * 3 | 0] + U(0, 50);
         else if (x < P.morning + rest * .85) urge = U(400, 1140); else urge = N(1150, 35);
-        urge = Math.min(1200, Math.max(330, urge)); const base = U(5, 15), hold = U(90, 330), y = r();
+        urge = Math.min(1200, Math.max(330, urge)); const base = U(7, 18), hold = U(90, 330), y = r();
         return { id: i + 1, base, dur: Math.min(15, Math.max(5, base + N(0, 1))), urge, hold, lead: U(0, 90), buf: U(.5, 3), maxQ: 1 + (r() * 6 | 0), maxD: r() < .7 ? 2 : 3,
           fade: r() * 100 < P.gone ? urge + hold + U(0, 60) : Infinity, clog: r() * 100 < P.clog, mess: y < .006 ? 6 : y < .016 ? 5 : y < .034 ? 4 : y < .06 ? 3 : y < (c.rain ? .22 : .13) ? 1 : 0, arr: WIN.map(() => r()), roll: WIN.map(() => r() * 100), state: 'none' };
       });
@@ -90,7 +103,7 @@ const Day = (() => {
   const DIRT = [['很乾淨', ''], ['有點水漬', ''], ['邊緣有尿漬', ''], ['前一位沒沖', '還在裡面。'],
     ['小炸屎', '邊緣噴了一圈。'], ['中度炸屎', '裡面外面都有。'], ['炸屎現場', '牆壁、門板、天花板都有。']];
   const PEN = [0, 1, 4, 8, 11, 16, 22];
-  const ITEM = [['炸雞排配大冰奶', .5, 60], ['滷味加辣', .45, 50], ['涼麵和冬瓜茶', .3, 40], ['鹹酥雞', .4, 50]];
+  const ITEM = [['雞塊配可樂', .4, 45], ['熱狗捲', .3, 45], ['大杯冰奶茶', .45, 25], ['炸雞排配大冰奶', .5, 60], ['滷味加辣', .45, 50], ['涼麵和冬瓜茶', .3, 40], ['鹹酥雞', .4, 50]];
   // 菜色：[多少公克, 提示, 拉肚子機率, 顏色]
   const Q = '比較好拉', K = '更快有感覺', Y = '比較硬', Z = '可能拉肚子', FOOD = { 饅頭: [30, ''], 荷包蛋: [15, Y], 豆漿: [10, K], 炒麵: [35, ''], 稀飯: [20, Q], 麵筋: [15, ''], 滷蛋: [15, Y], 地瓜: [35, Q], 吐司: [20, ''], 熱狗: [20, ''], 奶茶: [10, Z, .18], 水煮蛋: [15, Y], 飯糰: [35, ''], 米漿: [15, K], 小籠包: [25, ''], 茶葉蛋: [15, Y], 蘿蔔糕: [25, ''], 玉米濃湯: [20, K], 火腿: [15, ''],
     帶毛豬腳: [35, ''], 防彈豬排: [45, Y], 高麗菜: [25, Q], 香蕉: [20, Q], 炸雞腿: [40, Y], 空心菜: [25, Q], 紫菜湯: [10, ''], 橘子: [15, Q], 螢光咖哩飯: [40, Z, .15, '黃褐'], 炒豆芽: [20, Q], 貢丸湯: [15, ''], 蘋果: [15, ''], 三杯雞: [35, ''], 地瓜葉: [25, Q, 0, '墨綠'], 酸辣湯: [15, Z, .22], 芭樂: [20, Y], 燴飯: [35, ''], 麻婆豆腐: [25, Z, .2], 冬瓜湯: [10, ''], 西瓜: [15, K], 滷肉飯: [40, ''], 大陸妹: [20, Q], 綠豆湯: [20, K], 紅龍果: [25, Q, 0, '紫紅'], 涼麵: [35, Z, .22], 炸魚排: [30, Y], 味噌湯: [10, ''], 鳳梨: [15, Q], 糖醋排骨: [35, ''], 菠菜: [25, Q, 0, '墨綠'], 養樂多: [10, K] };
@@ -104,19 +117,19 @@ const Day = (() => {
   // 課目：[名稱, 畫面, 說明, 認真做時肚子的負擔(分), 偷懶的說法]
   const LESSON = [['壺鈴平舉', 'bell', '四十五下合格。', 12, '舉一半就放下'], ['平板撐體', 'prone', '撐一百秒。', 14, '屁股偷偷翹高休息'], ['仰臥捲腹', 'mat', '每捲一下，肚子就擠一下。', 18, '只動脖子'], ['二十公尺漸進式折返跑', 'cone', '嗶聲越來越快。', 14, '沒踩線就折返'], ['抓背與坐姿體前彎', 'mat', '坐著，手往前伸。', 12, '說筋太緊'],
     ['快速反應射擊', 'gun', '臥、跪、立，一百零五秒。', 12, '慢慢走過去'], ['近戰格鬥', 'fight', '兩人一組對練。', 16, '跟鄰兵套招'], ['戰傷救護', 'tccc', '你當傷患，被人拖來拖去。', 8, '裝昏睡一下'], ['化生放核防護', 'mask', '戴防護面具。', 6, '頭帶沒拉緊'], ['手榴彈投擲', 'nade', '二十五公尺合格。', 14, '假裝手痠'],
-    ['單兵戰鬥教練', 'prone', '「砲擊！」臥倒，匍匐前進。', 18, '躲在土堤後面'], ['大部分解與結合', 'strip', '把槍拆開再裝回去。', 10, '偷看鄰兵怎麼裝'], ['學科測驗', 'exam', '考卷發下來了。', 4, '偷瞄旁邊'], ['伏地挺身', 'prone', '計時兩分鐘。', 14, '膝蓋偷偷著地'], ['三千公尺跑步', 'cone', '繞營區跑。', 20, '混在人群裡用走的']];
+    ['單兵戰鬥教練', 'prone', '「砲擊！」臥倒，匍匐前進。', 18, '躲在土堤後面'], ['大部分解與結合', 'strip', '把槍拆開再裝回去。', 10, '偷看鄰兵怎麼裝'], ['學科測驗', 'exam', '考卷發下來了。', 4, '偷瞄旁邊'], ['軍法紀宣教', 'exam', '投影片第一頁寫著：共八十七頁。', 2, '睜著眼睛睡覺'], ['保密防諜教育', 'exam', '講師說這個不能講，然後講了五十分鐘。', 2, '假裝抄筆記'], ['伏地挺身', 'prone', '計時兩分鐘。', 14, '膝蓋偷偷著地'], ['三千公尺跑步', 'cone', '繞營區跑。', 20, '混在人群裡用走的']];
 
   // 國歌（孫中山，公共財）。升旗時放，全連立正。
   const ANTHEM = ['三民主義，吾黨所宗，', '以建民國，以進大同。', '咨爾多士，為民前鋒，', '夙夜匪懈，主義是從。', '矢勤矢勇，必信必忠，', '一心一德，貫徹始終。'];
-  // 發財車阿伯賣的：[品名, 拉肚子機率, 多少公克]
-  const TRUCK = [['蚵仔麵線', .45, 50], ['肉圓', .35, 50], ['刈包配可樂', .35, 60], ['臭豆腐', .5, 50]];
+  // 開發財車的小蜜蜂賣的：[品名, 拉肚子機率, 多少公克]
+  const TRUCK = [['大杯冰紅茶', .35, 25], ['雞塊', .35, 45], ['熱狗捲', .3, 45], ['雞塊配冰奶茶', .5, 55]];
   // 雨天班長講的故事：[開頭, 你問, 結尾]
   const TALE = [['「以前有個學長，十一天沒大。」', '第十二天呢？', '「你有沒有想過，為什麼我們連只有十五間？本來有十六間。」'], ['「我新訓的時候，喜歡過一個女生。」', '她現在在哪？', '「在我兄弟的結婚照裡。」全連安靜了，只剩雨聲。'], ['「有個兵站夜哨，聽到廁所有人說：衛生紙……」', '他有給嗎？', '「給了。隔天才知道，那間鎖了三年。」'], ['「我下部隊第一天，叫錯營長的名字。」', '叫成什麼？', '「叫成媽。」']];
   // 門後的宣導小卡：[種類, 內容, 選項]
   const CARD = [['反詐騙', '「班長絕對不會叫你去買遊戲點數。」', ['默念三遍', '想起昨天那個網友']], ['反毒', '「不認識的糖果不要吃。」', ['很有道理', '摸摸口袋裡的糖']], ['反酒駕', '「放假喝酒，鑰匙請交給媽媽。」', ['媽媽辛苦了', '算一下還有幾天放假']], ['找人聊聊', '「心裡悶，找輔導長，或打 1985。」下面有人寫：「大不出來也可以打嗎？」', ['在旁邊寫「可以」', '把電話記下來']], ['長官電話', '營長、連長、輔導長都在上面。連長的號碼被人塗掉一碼。', ['幫忙補上', '覺得這樣很好']]];
   // 今日附帶任務：[說明, 達成條件]。每天抽一個，都要是靠選擇做得到的
-  const MISSION = [['用蹲式拉完', g => g.squat], ['用坐式拉完', g => !g.squat], ['中午以前拉完', g => g.fin < 720], ['不要讓全連看到你出糗', g => g.wit < 100], ['衛生紙用不到 4 張', g => g.used < 4], ['拉超過 250 公克', g => g.stool.g > 250], ['準時歸隊', g => !g.late], ['不能用力過猛', g => !g.strain], ['今天要有兩件好事', g => new Set(g.good).size >= 2], ['中午以後才拉完', g => g.fin >= 720], ['拉完有洗手', g => !g.dirtyHand], ['意外不能超過三件', g => g.bad.length <= 3]];
-  const mission = c => MISSION[(c.seed >>> 3) % MISSION.length];
+  const MISSION = [['用蹲式拉完', g => g.squat], ['用坐式拉完', g => !g.squat], ['中午以前拉完', g => g.fin < 720], ['不要讓全連看到你出糗', g => g.wit < 100], ['衛生紙用不到 4 張', g => g.used < 4], ['拉超過 250 公克', g => g.stool.g > 250], ['準時歸隊', g => !g.late], ['不能用力過猛', g => !g.strain], ['今天要有兩件好事', g => new Set(g.good).size >= 2], ['忍到下午兩點以後才拉', g => g.fin >= 840], ['拉完有洗手', g => !g.dirtyHand], ['意外不能超過三件', g => g.bad.length <= 3]];
+  const mission = c => { const k = (c.seed >>> 3) % MISSION.length; return MISSION[k === 2 && c.urge > 700 ? 3 : k]; }; // 便意晚的日子不出「中午以前拉完」
   const ITCH = ['一隻蚊子停在你鼻子上。', '鼻水流到嘴唇了。', '前面那個開始晃。', '靴帶鬆了。', '後面有人放屁。', '左邊屁股好癢。', '蒼蠅在你耳朵旁邊繞。', '汗流進眼睛裡了。'];
 
   function* day(c, w) {
@@ -127,6 +140,8 @@ const Day = (() => {
     { const f = t => SCHED.find(x => x[0] === t); if (!gun) { f(1030)[1] = '收操、小盥洗'; f(1030)[2] = 'barrack'; } if (gunLate) { f(1030)[1] = '收操、小盥洗'; f(1030)[2] = 'barrack'; f(1120)[1] = '擦槍、還槍'; f(1120)[2] = 'armory'; } }
     const r = w.r, U = (a, b) => a + r() * (b - a), me = w.me, chance = p => r() < p, no = c.co + '連' + say(c.no), id = (c.co === '二' ? '52' : '53') + String(c.no).padStart(3, '0'), idSay = [...id].map(x => '洞么兩三四五六拐八鉤'[x]).join('');
     const g = w.g = { me, rainy: c.rain, log: [], paper: c.paper, food: 0, runny: false, color: '', bad: [], good: [], comfort: 0, clean: 100, used: 0, hands: 0, early: {}, smell: 0, bonus: 0, dry: false, late: 0, blocked: new Set(), delay: {}, amount: 0 };
+    // 洗澡一小時：不是晚餐後，就是晚上八點。剩下的是手機時間
+    const bathE = !gunLate && chance(.5); { const f = t => SCHED.find(x => x[0] === t), P = f(1170); P[1] = '手機時間'; P[2] = 'phone'; if (bathE) { f(1120)[1] = '全連洗澡'; f(1120)[2] = 'bath'; SCHED.splice(SCHED.indexOf(f(1140)), 1); P[0] = 1180; } else SCHED.splice(SCHED.length - 1, 0, [1200, '全連洗澡', 'bath']); }
     { const L = shuf(LESSON.filter(x => gun || !/射擊|單兵戰鬥|大部分解/.test(x[0])), r), P = ['上午第一堂', '上午第二堂', '上午第三堂', '下午第一堂', '下午第二堂', '下午第三堂', '體能訓練']; g.les = {}; [490, 540, 610, 810, 860, 930, 990].forEach((t, i) => { const x = SCHED.find(y => y[0] === t), l = i === 6 ? L.filter(y => /撐體|壺鈴|捲腹|折返|伏地|三千|抓背/.test(y[0]))[0] : L[i]; x[1] = `${P[i]}：${l[0]}`; x[2] = 'train'; x[3] = { d: l[0], a: l[1] }; g.les[t] = l; }); }
     // 口袋小道具：paper 多三張、mint 不怕臭、wet 擦得乾淨、sugar 多憋半小時
     if (c.item === 'paper') g.paper += 3; if (c.item === 'sugar') { me.limit += 30; me.fade += 30; } g.mint = c.item === 'mint';
@@ -145,7 +160,7 @@ const Day = (() => {
 
     function* sgt(title, text, opts = [['是，班長！', '']]) { const old = w.scene; scene('sgt', { duty: true }); const i = yield ask(title, text, opts); w.scene = old; return i; }
     const setScene = () => { const x = SCHED[seg(w.t)]; outing(w.t) ? scene(shoot ? 'range' : 'march') : scene(x[2], x[3] || {}); };
-    const place = () => outing(w.t) ? (shoot ? '靶場打靶' : '行軍中') : SCHED[seg(w.t)][1];
+    const place = () => outing(w.t) ? (shoot ? (g.far ? '營區外靶場' : '靶場打靶') : '行軍中') : SCHED[seg(w.t)][1];
     const armed = () => gun && w.t >= (gunEarly ? 412 : 485) && w.t < (gunLate ? 1138 : 1045);
 
     // 時間走到 to；途中處理便意、極限、舉手。回傳 false 代表這天結束了
@@ -178,9 +193,9 @@ const Day = (() => {
     function* event(b, gapEnd, kind) {
       const nextK = b.k, room = outing(w.t), pool = [];
       const E = (weight, f) => pool.push([weight, f]);
-      if (room) { E(5, bee); E(1, drink); E(1, borrow); E(.6, coffee); E(.8, gastro); E(.8, doc); E(1, brag); E(g.pon ? 2 : 0, trapped); }
+      if (room) { E(5, bee); E(1, drink); E(1, borrow); E(.6, coffee); E(.8, gastro); E(.8, doc); E(1, brag); E(g.pon ? 1.4 : 0, trapped); E(g.pon ? 1.6 : 0, stink); }
       else { const noon = w.t < 1100; E(noon ? 2.4 : 0, dutyFree); E(noon ? 1.8 : 0, dutyForced); E(noon ? .8 : 0, bee); E(1, inspect); E(.9, cancel); E(g.dry ? 0 : .7, dry); E(days >= 3 ? .9 : 0, softener); E(noon ? .8 : 0, auntie); E(.6, collective); E(1, gastro); E(noon ? .9 : 0, medic); E(2, recruiter); E(g.les[SCHED[seg(w.t)][0]] ? 3 : 0, lesson); E(1.1, drill); E(noon ? 1.1 : 0, sneak);
-        E(1.2, doc); E(1.6, brag); E(c.rain ? 2.4 : 0, tale); E(g.pon ? 1.6 : 0, trapped); E(c.rain ? 1.4 : 0, movie); E(w.st.filter(s => s.dead).length > 4 ? 1.2 : 0, crowd); E(noon ? 1 : 0, drink); E(.6, coffee); E(.8, pushup); E(.8, borrow); E(.8, song); E(.5, card); }
+        E(1.2, doc); E(1.6, brag); E(c.rain ? 2.4 : 0, tale); E(g.pon ? 1.2 : 0, trapped); E(g.pon ? 1.6 : 0, stink); E(w.scene.type === 'movie' || /測驗|宣教|防諜|分解|化生放/.test((g.les[SCHED[seg(w.t)][0]] || [''])[0]) ? 4.5 : 0, gomoku); E(c.rain ? 1.4 : 0, movie); E(w.st.filter(s => s.dead).length > 4 ? 1.2 : 0, crowd); E(noon ? 1 : 0, drink); E(.6, coffee); E(.8, pushup); E(.8, borrow); E(.8, song); E(.5, card); }
       E(w.t >= me.urge ? 1.4 : 0, cramp);
       const P2 = pool.filter(p => p[0] && (p[1].name === 'lesson' || !g['ev' + p[1].name])); let x = r() * P2.reduce((s, p) => s + p[0], 0); const f = P2.find(p => (x -= p[0]) < 0) || P2[0];
       g['ev' + f[1].name] = 1; yield* f[1]();
@@ -201,10 +216,10 @@ const Day = (() => {
       function* sneak() { scene('vend'); const i = yield ask('飲料機就在轉角。', '班長去接電話了。', [['偷偷跑去投', '可能被抓'], ['算了', '']]); if (i) { note('沒有偷跑去投飲料機。'); return; } if (chance(.38)) { yield* sgt('咚。班長聽到了。', `「${no}，請我喝的嗎？交互蹲跳二十下！」`, [['……是', '']]); bad('偷跑投飲料被抓', 1); note('偷跑去投飲料機被抓，飲料被沒收。'); if (w.t > me.urge) hold(-12); } else { g.good.push('偷跑投飲料成功'); yield* vending(); } }
       function* recruiter() { const i = yield ask('招募士對你招手。', '「弟弟，有沒有考慮簽下去？裡面有冷氣。」', [['去吹冷氣', '可能錯過下課'], ['「報告，我想退伍」', '']]); if (i) { note('婉拒招募士。'); return; } if (chance(.5)) { g.delay[nextK] = 40; note('跟招募士聊到錯過下課。'); bad('招募聊太久', .7); } else { g.paper += 1; g.good.push('招募送的小禮物'); note('招募士送了一包面紙，準時放人。'); } }
       function* movie() { scene('movie'); const i = yield ask('雨太大，改看影片。', '中山室關燈了，後門沒人顧。', [['彎腰從後門溜去廁所', '可能被抓'], ['乖乖看影片', '']]); if (i) { note('在中山室看影片，睡了一下。'); return; } if (w.t < me.urge && me.urge - w.t > 60) { note('溜出去，但沒有屎意，又溜回來。'); return; } if (chance(.6)) { come(); g.felt = 1; note('趁關燈溜去廁所。'); g.good.push('成功開溜'); const h = Math.min(gapEnd, w.t + 22); if (yield* toilet({ name: '偷溜中', start: w.t, end: h, hard: h, off: false, solo: true })) return 'end'; } else { bad('開溜被抓', 1.5); note('開溜被抓。'); hold(-15); yield* sgt('手電筒照在你臉上。', `「${no}，要去哪？」`, [['報告，是……', '']]); } }
-      function* drink() { yield* sgt('「取水壺！打開瓶蓋！」', '「五百西西，喝！喝完倒過來！」', [['喝', '']]); if (w.t > me.urge) hold(-10); else { me.urge -= 8; me.limit -= 8; me.fade -= 8; } note('照口令灌了五百西西的水。'); }
+      function* drink() { yield* sgt('「取水壺！打開瓶蓋！」', '「五百西西，喝！喝完倒過來！」', [['喝', '']]); if (w.t > me.urge) hold(-10); else { me.urge -= 8; me.limit -= 8; me.fade -= 8; } note('照口令灌了五百西西的水。'); if (g.jug && !g.runny && chance(.35)) { g.runny = true; g.pend = w.t + U(35, 80); g.sick = '水壺'; note('是那個沒洗的水壺。'); } }
       function* card() { const i = yield ask('地上有一張識別證。', '是鄰兵的。', [['偷偷塞還給他', ''], ['交給班長', '']]); if (!i) { g.karma = 1; note('把識別證還給鄰兵。'); } else { yield* sgt('「誰的識別證？」', '「證件都能掉，你怎麼沒把自己掉了？」', [['……', '']]); note('把鄰兵的識別證交給班長。'); g.karma = 0; } }
-      function* bee() { const car = chance(.5), it = pick(r, car ? TRUCK : ITEM), who = car ? '發財車阿伯' : '小蜜蜂'; scene(car ? 'truck' : 'bee');
-        const i = yield ask(car ? '發財車來了！' : '小蜜蜂來了！', car ? `喇叭還在喊修理紗窗，阿伯把帆布一掀：「${it[0]}，燒的！」` : `「少年仔，${it[0]}要不要？」`, [['買！', '可能拉肚子'], ['忍住不買', '']]);
+      function* bee() { const car = chance(.5), it = pick(r, car ? TRUCK : ITEM), who = '小蜜蜂'; scene(car ? 'truck' : 'bee');
+        const i = yield ask(car ? '小蜜蜂開發財車來了！' : '小蜜蜂來了！', car ? `喇叭還在喊修理紗窗，阿伯把帆布一掀：「${it[0]}，剩最後兩份！」` : `「少年仔，${it[0]}要不要？」`, [['買！', '可能拉肚子'], ['忍住不買', '']]);
         if (i) { note(`忍住沒跟${who}買。`); return; } note(`跟${who}買了${it[0]}。`); g.food += it[2]; g.ate = 1; g.good.push('吃到' + who);
         if (chance(it[1])) { g.runny = true; g.pend = w.t + U(15, 50); } else g.color = g.color || '黃褐'; }
       function* finishDuty(d, forced) { // 出完公差：可能爽到，也可能錯過下課
@@ -236,6 +251,19 @@ const Day = (() => {
         if (i === 0) { me.dur = Math.max(4, me.dur - 1); note('鄰兵傳授拉屎心法。'); yield ask('「不要催它，要等它。」', '他說話的樣子像一個得道的人。你決定照做。', [['受教了', '']]); }
         else if (i === 1) { if (w.t > me.urge) hold(-10); note('被迫聽完鄰兵拉屎的細節。'); yield ask('他還是講了。', '「前段偏硬，中段很順，收尾漂亮，擦一張就白了。」你有點羨慕，肚子也有點感覺。', [['……恭喜', '']]); }
         else { g.bet = kg; note(`跟鄰兵打賭誰拉得大。他：約 ${kg} 公克。`); yield ask('「好啊，輸的叫贏的學長！」', `他自己估的：約 ${kg} 公克。旁邊三個人搶著當裁判。`, [['一言為定', '']]); } }
+      function* stink() { scene('poncho'); const i = yield ask('雨衣裡面有別人的味道。', pick(r, ['塑膠、汗水、發霉，三種味道分三層來。', '上一個穿的人已經退伍了，他的味道沒有。', '領口內側用奇異筆寫著民國九十幾年，後面沒有人寫洗過。']), [['跟鄰兵換一件', ''], ['用嘴巴呼吸', '']]);
+        if (i) { note('在臭雨衣裡用嘴巴呼吸了一節課。'); return; } g.smell++; bad('換到更臭的雨衣', .5); note('跟鄰兵換雨衣，換到更臭的。'); yield ask('換到更臭的了。', '鄰兵穿著你那件，深深吸了一口氣：「謝謝。」', [['換回來啦', '']]); }
+      // 五子棋：玩家點格子（200＋格號），選項 0 是隨便下
+      function* gomoku() { scene('book'); if (yield ask('鄰兵把《成功本》推過來。', '橫線是印好的，他用識別證補上直線，就變成棋盤了。「輸的給兩張衛生紙。」', [['下！', '可能被抓'], ['專心上課', '']])) { note('沒跟鄰兵下五子棋，專心上課。'); return; }
+        const A = Array(81).fill(0), stop = Math.min(gapEnd - 2, w.t + 25); let last = -1, n = 0, res = '';
+        while (!res) { const a = yield ask(n ? '換你。' : '你先，黑的。', n ? '先連成五個的贏。班長還在前面。' : '點格子下棋。先連成五個的贏。', [['隨便下一手', ''], ['收起來', '']], { board: { A: A.slice(), last } });
+          if (a === 1) { note('五子棋下到一半收起來。'); return; } if (a >= 200 && A[a - 200] !== 0) continue; last = a >= 200 ? a - 200 : Five.move(A, 1, r); A[last] = 1; n++; w.step(); w.step();
+          if (Five.win(A, last)) { res = 'win'; break; } if (!A.includes(0) || w.t >= stop) { res = 'time'; break; } last = Five.move(A, 2, r); A[last] = 2; if (Five.win(A, last)) res = 'lose'; else if (n > 1 && chance(.045)) res = 'caught'; }
+        g.nobook = res === 'caught' ? 1 : 0; const show = { board: { A: A.slice(), last } };
+        if (res === 'win') { g.paper += 2; g.good.push('五子棋贏了'); g.tag.add('five'); note('上課下五子棋贏了，賺到兩張衛生紙。'); yield ask('五個，連起來了！', '你在桌子底下握拳。鄰兵默默數了兩張衛生紙給你。', [['承讓', '']], show); }
+        else if (res === 'lose') { const p = Math.min(2, g.paper); g.paper -= p; note('上課下五子棋輸了，賠了衛生紙。'); yield ask('他連成五個了。', p ? `你數了 ${p} 張衛生紙給他，手有點抖。` : '你沒有衛生紙可以賠。他說算了，看起來更可憐你。', [['再來啊', '']], show); }
+        else if (res === 'time') { note('五子棋下到下課，沒分出勝負。'); yield ask('沒時間了。', '這盤先記著。', [['下次再戰', '']], show); }
+        else { wit(12); bad('下五子棋被抓', 1); if (nextK === 10) g.delay[10] = 25; else { g.blocked.add(nextK); g.pun = nextK; } note('下五子棋被抓，下課沒了。'); yield* sgt('「黑的下這裡就贏了。」', `班長不知道在後面站了多久。「${no}，這麼愛畫線？下課不用下了，整本畫完。」`, [['是，班長……', nextK === 10 ? '手機時間少一截' : '下次下課沒了']]); } }
       function* tale() { scene('story'); const i = yield ask('雨下不停，全連在帳篷下發呆。', '班長拉了一張板凳坐下：「閒著也是閒著，跟你們講個故事。」', [['認真聽', ''], ['放空，看雨', ''], ['「報告，是鬼故事嗎？」', '']]);
         if (i === 1) { if (chance(.4) && w.t < me.urge) { me.urge -= 15; me.limit -= 15; me.fade -= 15; note('看雨看到恍神，水聲聽久了有點想上廁所。'); } else { hold(12); note('在帳篷下看雨，肚子也安靜下來。'); } return; }
         const T = i === 2 ? TALE[2] : pick(r, TALE); yield ask(T[0], '全連往前挪了半步。', [[T[1], '']]); yield ask('班長看著外面的雨。', T[2], [['……', '']]); g.good.push('聽班長講故事'); note('下雨，全連在帳篷下聽班長講故事。'); if (chance(.4)) { g.early[nextK] = 4; } }
@@ -391,7 +419,7 @@ const Day = (() => {
       let dirty = Math.min(100, (S.k > 5 ? 100 : S.k === 5 ? 85 : S.k === 4 ? 45 : S.k === 3 ? 55 : 65) + ((g.part ?? 1) < 1 ? 20 : 0)), wipes = 0; if (g.stuck) { yield run(1, '門還卡著，用力撞。', '', 1.4); g.stuck = 0; }
       while (true) {
         scene('paper', { d: first ? null : dirty }); const o = [];
-        if (g.paper > 0) o.push([first ? '擦第一張' : '再擦一張', `剩 ${g.paper} 張`, 'p']); else { if (!wild && (g.asks || 0) < 3) o.push(['「有人有衛生紙嗎？」', '', 'b']); if (!g.diary) o.push(['撕成功本', '很刮', 'd']); if (!g.sock) o.push(['犧牲一隻襪子', '', 's']); }
+        if (g.paper > 0) o.push([first ? '擦第一張' : '再擦一張', `剩 ${g.paper} 張`, 'p']); else { if (!wild && (g.asks || 0) < 3) o.push(['「有人有衛生紙嗎？」', '', 'b']); if (!g.diary && !g.nobook) o.push(['撕成功本', '很刮', 'd']); if (!g.sock) o.push(['犧牲一隻襪子', '', 's']); }
         if (!first || !g.paper) o.push(['穿褲子', first ? '不擦了' : '', 'x']);
         const i = yield ask(first ? (g.paper ? '開始善後。' : '衛生紙用完了。') : g.paper || dirty < 12 ? (dirty < 12 ? '白的，收工。' : dirty < 35 ? '還有一點點。' : '還很多。') : '沒紙了，而且還沒乾淨。', late() ? '哨音已經響了。' : '', o), a = o[i][2];
         if (a === 'x') break; let e = .55 + r() * .25 + (c.item === 'wet' ? .15 : 0);
@@ -402,8 +430,50 @@ const Day = (() => {
       g.clean = Math.max(0, g.clean - dirty); if (dirty > 35) note('沒擦乾淨就穿褲子。');
       g.fin = w.t; if (!wild) { yield* flush(S); yield* blast(S, b); }
       scene('sink'); const i = yield ask('洗手台', late() ? '哨音已經響了。' : '', [['洗手', '30 秒'], ['直接跑', '']]); if (!i) yield run(.5, '搓一搓。', '', 1); else { g.clean -= 15; g.dirtyHand = 1; note('沒洗手。'); }
-      if (!wild) w.out(); yield* back(b); yield* lineup(i); if (g.bet) yield* duel(S.g); if (g.guilt) yield* payback(); g.end = 'done';
+      if (!wild) w.out(); yield* back(b); if (g.bath && !g.washed) yield* rinse(); if (b.name === '集合前' && !g.late) yield* dorm(); else yield* lineup(i); if (g.bet) yield* duel(S.g); if (g.guilt) yield* payback(); g.end = 'done';
     }
+    // 起床前後拉完：不是歸隊，是走回寢室
+    function* dorm() { w.lim = null;
+      if (w.t < 360) { scene('lie'); w.place = '回寢室'; const i = yield ask(g.clean > 80 ? '屁股很乾淨，躺回床上。' : '屁股有一點黏，還是躺回床上。', `離起床還有 ${Math.max(1, Math.floor(360 - w.t))} 分鐘。全連還在打呼，只有你今天已經贏了。`, [['再睡一下', ''], ['睜著眼睛笑', '']]); g.good.push('拉完還能再躺'); note(i ? '走回寢室，躺著笑到起床號響。' : '走回寢室，舒舒服服再睡一下。'); return; }
+      scene('barrack'); w.place = '回寢室'; const i = yield ask('走回寢室，全身都輕了。', `離集合還有 ${Math.max(1, Math.floor(380 - w.t))} 分鐘。棉被折好了，不能躺，只能站著回味。`, [['站著回味', ''], ['幫鄰兵折蚊帳', '']]); if (i) g.karma = 1; note(i ? '拉完回寢室，順手幫鄰兵折蚊帳。' : '拉完回寢室，站著回味。'); }
+    // 水壺臭掉了：洗要花時間，不洗要賭
+    function* canteen() { scene('canteen'); const i = yield ask('水壺一打開，有味道。', pick(r, ['像去年的綠豆湯，泡過一條抹布。', '裡面有東西在漂。你沒有養過東西。', '上一個用的人，可能裝過牛奶。']), [['徹底洗一次', '5 分鐘'], ['沖兩下就裝', '1 分鐘'], ['閉氣裝滿', '']]);
+      if (i === 0) { yield run(5, '搓瓶口，搖沙子，倒掉，再來。', '倒出來的水，第一次是綠的，第二次是黃的。', 4); g.good.push('水壺洗乾淨了'); note('把臭水壺徹底洗過一次。'); return; }
+      if (i === 1) yield run(1, '沖兩下。', '', 2); g.jug = i === 1 ? .15 : .35; note(i === 1 ? '臭水壺沖兩下就裝水。' : '臭水壺直接裝滿。'); if (chance(g.jug)) { g.runny = true; g.pend = w.t + U(60, 240); g.sick = '水壺'; } }
+    // 大地震：早點名先預告，早餐後全部家當搬到集合場
+    function* quake0() { const i = yield* sgt('「有人的錢包不見了。」', '「給三十秒，自己拿出來，我當作沒發生過。」一百個人，沒有聲音。「好。早餐後，大地震。」', [['看地板', ''], ['檢查自己的錢包', ''], ['「報告，今天地震幾級？」', '']]); g.blocked.add(1); g.why = 'quake'; note('有人掉錢包，班長宣布早餐後大地震。');
+      if (i === 2) { wit(100); yield* sgt('「你那個櫃子，七級。」', '有人笑了一聲，然後所有人都不敢笑。', [['是……', '']]); bad('多問一句大地震', .4); } }
+    function* quake1(b) { scene('quake'); const i = yield ask('「全部東西，搬到集合場！」', '棉被、臉盆、黃埔包、內務櫃裡的每一樣。一百人份，全部下樓。', [['一樣一樣搬', ''], ['用棉被捆一包拖下去', ''], ['趁亂溜去廁所', '']]);
+      if (i === 2) { if (w.t < me.urge) note('大地震時溜進廁所躲了一下，沒有感覺。'); else if (chance(.55)) { g.good.push('大地震中的淨土'); note('全連大地震，你趁亂衝廁所。'); if (yield* toilet({ ...b, name: '趁亂上廁所', solo: true })) return 'end'; } else { wit(100); bad('大地震時人不見', 1.2); note('大地震時溜走，變成頭號嫌疑犯。'); yield* sgt('「錢包不見，你人也不見？」', '全連慢慢轉過來看你。', [['報告，我只是想大便', '']]); } }
+      else if (i === 1) { yield run(3, '拖著棉被下樓。', '咚、咚、咚。', 3); if (chance(.5)) { wit(100); bad('家當撒在樓梯上', .8); note('棉被在樓梯散開，家當滾了一整層。'); yield ask('棉被散了。', '三條內褲、半包餅乾，還有媽媽寫的信，一路滾到連長腳邊。', [['那不是我的', '']]); } else note('把全部家當捆成一包拖下樓。'); }
+      else { yield run(7, '搬第四趟。', '樓梯上一百個人，一半往上，一半往下。', 5); if (w.t > me.urge) hold(-8); note('大地震，家當一樣一樣搬下樓。'); }
+      if (g.model) { scene('model'); yield ask('班長拎起你的蚊帳模型。', '「這個……要一千多？」他翻到背面看價錢，看了很久。', [['報告，是精神糧食', '']]); wit(100); bad('蚊帳模型曝光', .6); g.model = 0; note('大地震震出你的蚊帳模型，被沒收。'); }
+      const e = pick(r, [['在他自己的內務櫃後面。', '卡在縫隙裡，還有三隻襪子陪它。'], ['在他自己的黃埔包夾層。', '他說：「啊，我昨天怕掉，所以收起來。」'], ['在他自己的褲子口袋。', '他伸手一摸，臉就白了。全連看著他。']]); scene('quake'); yield ask('錢包找到了。', e[0] + e[1], [['把家當搬回去', '']]); if (w.t < b.end - 3) yield run(3, '搬回樓上。', '沒有人講話。那個人今天會幫全班打水。', 3); note('錢包找到了，' + e[0]); }
+    // 中戰：載去營區外的靶場
+    function* sardine() { if (!chance(.55)) return; g.far = 1; scene('sardine'); w.place = '中戰後車斗'; const i = yield ask('中戰來了，全部上車！', '車上寫限乘二十人。班長說：「再上來十五個，吸氣！」', [['擠最裡面', ''], ['坐車尾吹風', ''], ['站中間抓篷架', '']]);
+      yield run(5, '往營區外的靶場。', '膝蓋頂著膝蓋，鋼盔敲著鋼盔。', 3); if (w.t > me.urge) hold(i === 1 ? -4 : -10);
+      if (i === 1) { note('坐中戰車尾，吃了一路的沙。'); g.good.push('車尾看風景'); } else note(i ? '在中戰上站著，被人夾到不用抓也不會倒。' : '在中戰最裡面，不知道自己的腳在哪。');
+      if (chance(.55)) { const k = yield ask('車上有人放屁了。', '三十五個人，沒有窗戶，還有二十分鐘才到。', [['掀帆布', ''], ['「不是我」', ''], ['「是我，對不起」', '']]); if (k === 0) { g.karma = 1; note('掀開帆布，救了全車。'); } else if (k === 1) { wit(35); bad('全車認定是你放的', .5); note('你第一個說不是你，全車就知道是誰了。'); } else { wit(35); g.good.push('敢屁敢當'); g.karma = 1; note('在中戰上認了那個屁，全車鼓掌。'); } } }
+    // 全連洗澡：一小時內自己分配洗澡和拉屎
+    function* nobath() { bad('沒洗到澡', .8); g.tag.add('nobath'); note('今天沒洗到澡。'); yield ask('你聞了一下自己。', '隔壁床默默把枕頭換到另一邊。', [['明天再洗', '']]); }
+    function* rinse() { const L = Math.floor(g.bath - w.t); if (L < 4) return yield* nobath(); scene('bath'); const i = yield ask('拉完了，澡還沒洗。', `洗澡時間剩 ${L} 分鐘。`, [['衝去洗戰鬥澡', '3 分鐘'], ['擦乾淨就好', '']]); if (i) return yield* nobath(); yield run(3, '戰鬥澡。', '從頭沖到腳，重點是中間。', 2); g.washed = 1; g.clean = 100; g.good.push('拉完馬上洗澡'); note('拉完直接洗澡，全身都是新的。'); }
+    function* bath(end) { const t0 = w.t; g.bath = end; w.place = '全連洗澡';
+      while (!g.washed && end - w.t >= 4) { if (w.t >= me.fade) return 'over'; const L = Math.floor(end - w.t), q = Math.max(1, Math.round((1 - (w.t - t0) / (end - t0)) * 14 + r() * 4)), wait = Math.min(q, L - 3), want = w.t >= me.urge; scene('bath');
+        const o = [['排隊洗澡', `大約等 ${wait} 分鐘`, 'w']]; if (want) o.unshift(['先去拉屎', '', 'go']); if (L > 14) o.push(['等人少一點', '10 分鐘', 'z']);
+        const i = yield ask(w.t === t0 ? '全連洗澡！' : `洗澡時間還有 ${L} 分鐘。`, (w.t === t0 ? `${Math.round((end - t0) / 10) * 10} 分鐘內，全連都要洗完。` : '') + `前面排了 ${q * 3} 個人。${want ? '肚子也在排隊。' : ''}`, o), a = o[i][2];
+        if (a === 'z') { if (!(yield* pass(w.t + 10))) return 'over'; continue; }
+        if (a === 'go') { note('洗澡時間，先去拉屎。'); if (yield* toilet({ name: '洗澡時間', start: w.t, end, hard: end, off: true })) return 'end'; w.place = '全連洗澡'; continue; }
+        if (!(yield* pass(w.t + wait))) return 'over'; scene('bath'); const left = Math.floor(end - w.t), k = yield ask('輪到你了。', `還有 ${left} 分鐘。後面的人在敲門。`, [['戰鬥澡', '3 分鐘'], ['好好洗', '10 分鐘']]); yield run(k ? 10 : 3, k ? '好好洗。' : '戰鬥澡。', chance(.25) ? '洗到一半，熱水沒了。' : k ? '你想起自己也是一個人。' : '頭、身體、臉，用同一塊肥皂。', k ? 5 : 2); g.washed = 1; note(k ? '好好洗了一次澡。' : '洗了三分鐘戰鬥澡。');
+        if (w.t > end) { yield* sgt('「裡面那個，要不要幫你搓背？」', '全連都集合好了，你頭上還有泡泡。', [['報告，不用！', '']]); wit(100); bad('洗澡洗到遲到', .7); note('洗太久，頂著泡泡集合。'); } else if (k) g.good.push('好好洗了一次澡'); }
+      if (!g.washed) yield* nobath(); g.bath = 0; if (w.t < end && !(yield* pass(end))) return 'over'; }
+    // 晚上：手機時間，可以拿來拉屎；有些日子洗澡排在最後
+    function* evening(b) { const end = bathE ? b.end : 1200; w.place = '手機時間';
+      scene('phone'); const i = yield ask('手機發下來了。', `${end === 1200 ? '20:00' : '21:00'} 收回。三十七則未讀，三十四則是媽媽。`, [['打電話回家', ''], ['滑短影片', ''], ['查「好幾天沒大便怎麼辦」', '']]);
+      if (i === 0) { yield ask('「有吃飽嗎？有大便嗎？」', '你看了一下四周，小聲回答。', [[days > 2 ? '「……還沒」' : '「有啦」', '']]); g.good.push('打電話回家'); note('打電話回家，媽媽問有沒有大便。'); } else if (i === 1) { scene('phone', { a: 'vid' }); note('滑短影片，一抬頭過了二十分鐘。'); yield run(Math.min(12, end - w.t), '再一支就好。', '', 8); } else { if (me.urge > w.t + 20) { me.urge -= 15; me.limit -= 15; me.fade -= 15; } note('查了怎麼大便，第一個答案是放鬆。'); yield ask('第一個答案：「放輕鬆。」', '第二個是廣告，第三個說你可能懷孕了。', [['關掉', '']]); }
+      while (w.t < end - 3) { if (w.t >= me.fade) return 'over'; if (w.t < me.urge) { if (!(yield* pass(Math.min(end, me.urge + DT)))) return 'over'; continue; }
+        scene('phone', { a: 'vid' }); w.place = '手機時間'; w.lim = end; const j = yield ask('手機時間，要去嗎？', `剩 ${Math.floor(end - w.t)} 分鐘，手機不能帶進廁所。`, [['衝了！', '犧牲手機時間'], ['再滑二十分鐘', '']]); w.lim = null;
+        if (j) { if (!(yield* pass(Math.min(end, w.t + 20)))) return 'over'; continue; } note('放下手機，衝廁所。'); if (yield* toilet({ ...b, start: w.t, end, hard: end })) return 'end'; if (w.t >= me.fade) return 'over'; }
+      if (w.t < end && !(yield* pass(end))) return 'over'; if (!bathE) return yield* bath(1260); }
     // 炸了廁所：清掉、貼故障、裝沒事。後兩種晚上會有報應
     function* blast(S, b) { if (b.vip || w.st[me.stall].dead || !chance((S.k === 7 ? .6 : S.k === 6 ? .45 : S.k === 5 ? .15 : 0) + (g.loud && S.k > 4 ? .15 : 0))) return; const s = w.st[me.stall]; s.dirt = 6;
       scene('hall', { pos: me.stall, known: Array(15).fill(null), state: 6, squat: s.squat, st: w.st }); const i = yield ask('你回頭看了一眼。', '水箱上有，門板上有，天花板也有。這裡已經不是廁所，是現場。', [['清乾淨再走', '2 分鐘'], ['貼一張「故障」', ''], ['關門，當作沒這回事', '']]);
@@ -453,15 +523,16 @@ const Day = (() => {
     if (chance(.55)) beds.push(['裡面硬塞紙板', '3 分鐘', 3, .25, 'card']); if (chance(.28)) beds.push(['折成三角形挑釁班長', '5 分鐘', 5, 1, 'tri']);
     scene('bed', { v: 'bread' }); const k = yield ask('部隊起床！', '0620 帳篷下集合。先折棉被。', beds.map(x => x.slice(0, 2)));
     const bed = beds[k]; scene('bed', { v: bed[4] }); yield run(bed[2], bed[4] === 'tri' ? '折三角形。' : bed[4] === 'card' ? '塞紙板。' : '折棉被。', '', 5); note({ tofu: '棉被折成豆腐。', bread: '棉被隨便折一折。', card: '在棉被裡塞了紙板。', tri: '把棉被折成三角形。' }[bed[4]]);
-    scene('bed', { v: 'net', q: bed[4] }); const nets = [['照程序慢慢折', '7 分鐘', 7, .03], ['揉一揉塞平', '2 分鐘', 2, .32], ['跟鄰兵互相拉', '4 分鐘', 4, .12], ...(chance(.16) ? [['披在枕頭上當披風', '2 分鐘', 2, 1]] : [])], nk = yield ask('折蚊帳。', '折好疊在枕頭上。', nets.map(x => x.slice(0, 2)));
-    const net = nets[nk]; yield run(net[2], '折蚊帳。', '', 5); note(['蚊帳折得整整齊齊。', '蚊帳揉成一團塞平。', '跟鄰兵合力折好蚊帳。', '把蚊帳披在枕頭上當披風。'][nk]); const NV = ['neat', 'mess', 'neat', 'cape'][nk]; scene('beds4', { q: bed[4], n: NV });
+    scene('bed', { v: 'net', q: bed[4] }); const nets = [['照程序慢慢折', '7 分鐘', 7, .03, 0], ['揉一揉塞平', '2 分鐘', 2, .32, 1], ['跟鄰兵互相拉', '4 分鐘', 4, .12, 2], ...(chance(.16) ? [['披在枕頭上當披風', '2 分鐘', 2, 1, 3]] : []), ...(bed[4] !== 'tofu' && chance(.4) ? [['從內務櫃深處拿出一千多塊的蚊帳模型', '1 分鐘', 1, .22, 4]] : [])], nk = yield ask('折蚊帳。', '折好疊在枕頭上。', nets.map(x => x.slice(0, 2)));
+    const net = nets[nk], nt = net[4]; if (nt === 4) { g.model = 1; scene('model'); } yield run(net[2], nt === 4 ? '放上去，調正。' : '折蚊帳。', nt === 4 ? '四個角完美。因為它是塑膠的。' : '', 5); note(['蚊帳折得整整齊齊。', '蚊帳揉成一團塞平。', '跟鄰兵合力折好蚊帳。', '把蚊帳披在枕頭上當披風。', '把一千多塊的蚊帳模型放上去。'][nt]); const NV = ['neat', 'mess', 'neat', 'cape', 'neat'][nt]; scene('beds4', { q: bed[4], n: NV });
     yield run(.5, bed[4] === 'tofu' && NV === 'neat' ? '四張床，一樣整齊。' : NV === 'cape' || bed[4] === 'tri' ? '四張床，有一張很有想法。' : bed[4] === 'bread' || NV === 'mess' ? '四張床，有一張特別亂。' : '遠看，四張床都很整齊。', '下鋪右邊是你的。', .35);
+    if (380 - w.t > 7 && chance(.3)) yield* canteen();
     if (380 - w.t > 5) { scene('barrack'); const can = w.t >= me.urge, i = yield ask(`還有 ${Math.floor(380 - w.t)} 分鐘集合。`, can ? '肚子有感覺了。' : '肚子還沒感覺。', [[can ? '衝廁所！' : '去蹲蹲看', can ? '' : '不一定拉得出來'], ['刷牙洗臉，準備集合', '']]);
       if (!i) { if (can) { note('集合前衝廁所。'); g.felt = 1; if (yield* toilet({ ...early, start: w.t })) return score(g, me); } else { note('沒感覺，還是去蹲蹲看。'); if (yield* trySit()) return score(g, me); } } }
     function* trySit(solo) { if (chance(.27)) { come(); g.felt = 1; return yield* toilet({ ...early, start: w.t, solo }); } scene('stall', {}); const m = Math.min(8, 379 - w.t); yield run(m, '蹲著等。', '只有一個屁。', 5); note('蹲了半天，只有一個屁。'); return false; }
 
     // 早點名 → 打掃 → 帶隊唱歌 → 早餐 → 內務檢查
-    function* rollcall() { yield* roll0(); if (!c.rain && chance(.5)) yield* flag(); if (chance(.16)) yield* shower(); return yield* survey(); }
+    function* rollcall() { yield* roll0(); if (!g.why && chance(.09)) yield* quake0(); if (!c.rain && chance(.5)) yield* flag(); if (chance(.16)) yield* shower(); return yield* survey(); }
     function* flag() { scene('flag', { p: 0 }); w.place = '升旗典禮'; yield ask('「升旗典禮！全體立正！」', '國歌放完以前，一動都不准動。', [['靠腿，立正', '']]);
       const it = shuf(ITCH.slice(), r), at = new Set([1 + (r() * 2 | 0), 3 + (r() * 3 | 0)]); let n = 0;
       for (let j = 0; j < ANTHEM.length; j++) { scene('flag', { p: (j + 1) / ANTHEM.length });
@@ -516,7 +587,8 @@ const Day = (() => {
       else if (i === 0) note('幫豬腳拔毛，拔到吃飯時間剩一半。'); else if (i === 1) { g.food += 10; note('閉眼吞了帶毛豬腳，喉嚨癢癢的。'); } else { g.food -= 35; g.tag.add('pig'); note('幫豬腳取名叫阿明，後來吃不下去。'); } }
     const breakfast = () => meal('早餐', MORN), lunch = function* () { if (chance(.3)) yield* server(); yield* meal('午餐', MAIN); }, dinner = () => meal('晚餐', MAIN);
     function* server() { const i = yield ask('打飯班少一個人。', '「來一個幫忙抬餐，優先吃！」', [['去抬餐', '多一份主菜'], ['不要', '']]); if (i) return; g.food += 45; me.dur += .5; if (chance(.5)) { g.delay[4] = 6; note('幫打飯班抬餐，收餐桶收到下課少一截。'); } else note('幫打飯班抬餐，多吃一份主菜。'); }
-    function* inspection() { if (!chance(bed[3])) { if (!chance(net[3])) { note('內務檢查過關。'); return; }
+    function* inspection() { if (g.why === 'quake') return; if (!chance(bed[3])) { if (!chance(net[3])) { note('內務檢查過關。'); if (g.model && chance(.3)) { wit(100); g.good.push('蚊帳模型騙過班長'); note('蚊帳模型被班長當成全連範本。'); yield* sgt('班長盯著你的蚊帳。', '「全連過來看！蚊帳就是要折成這樣！」一百個人圍著你那塊塑膠，輪流讚嘆。', [['謝謝班長……', '']]); } return; }
+        if (g.model) { scene('model'); yield ask('班長敲了敲你的蚊帳。', '叩、叩。蚊帳不應該有這個聲音。', [['立正站好', '']]); yield* sgt('「一千多塊？你一個月領多少？」', '「沒收。真的那條，拿出來折。」', [['是……', '早餐後的下課沒了']]); g.blocked.add(1); g.why = 1; g.model = 0; bad('蚊帳模型被沒收', .8); note('蚊帳模型被敲出聲音，沒收。'); return; }
         scene('beds4', { q: bed[4], n: NV }); if (NV === 'cape') { yield ask('班長停在你的床前。', '枕頭披著蚊帳。', [['立正站好', '']]); if (chance(.35)) { yield* sgt('「……它有名字嗎？」', '「馬上折好。」他在憋笑。', [['是，班長！', '']]); g.good.push('披風枕頭逗笑班長'); note('披風枕頭逗笑班長。'); return; } yield* sgt('「你的枕頭是超人喔？」', `枕頭從二樓飛出去了。「${no}，下去撿！兩節不用下課！」`, [['是……', '早餐後和下一節都沒得下課']]); g.blocked.add(1); g.blocked.add(2); g.why = 1; bad('枕頭被丟下樓', 1.5); note('披風枕頭從二樓飛出去，兩節下課沒了。'); return; } yield* sgt('「這是蚊帳還是海帶？」', '「早餐後不用下課，折到會！」', [['是……', '早餐後的下課沒了']]); g.blocked.add(1); g.why = 1; note('蚊帳被扯開，早餐後的下課沒了。'); return; } scene('beds4', { q: bed[4], n: NV }); yield ask('班長停在你的床前。', '', [['立正站好', '']]);
       if (bed[4] === 'tri') { if (chance(.35)) { yield* sgt('班長看著三角形，沉默很久。', '「……御飯糰喔？重折。」他在憋笑。', [['是，班長！', '']]); g.good.push('三角形棉被逗笑班長'); note('三角形棉被逗笑班長。'); return; }
         yield* sgt('「誰的？這誰的？」', `「${no}！你很幽默嘛！抱著它去帳篷下面站好！」`, [['是，班長！', '早餐後和下一節都沒得下課']]); g.blocked.add(1); g.blocked.add(2); g.why = 'quilt'; bad('抱三角形棉被罰站', 1.5); note('抱著三角形棉被罰站，兩節下課沒了。'); }
@@ -534,6 +606,7 @@ const Day = (() => {
         if (i === 0) { if (chance(.55)) { g.good.push('把班長逗笑'); note('罰站時被當成御飯糰攤販，班長笑了。'); yield* sgt('班長背過去，肩膀在抖。', '「……好了啦，棉被放回去。」', [['謝謝班長！', '']]); } else { wit(130); bad('罰站還做生意', .5); note('罰站時賣御飯糰，被班長聽到。'); yield* sgt('「生意不錯嘛！」', '「交互蹲跳三十五下，一塊錢一下！」', [['是……', '']]); if (w.t > me.urge) hold(-10); } } else note('第二節下課，繼續抱著棉被當擺飾。');
         return; }
       if (b.k !== 1) return;
+      if (g.why === 'quake') return yield* quake1(b);
       if (g.why === 'wash') { scene('hall', { pos: 6, known: Array(15).fill('busy').map((x, k) => k === 6 ? 0 : x), state: 0, squat: w.st[6].squat, st: w.st }); yield ask('全連在上廁所，你在刷廁所。', '有人推門出來，看到你，把門又關上了。', [['下一間', '']]); note('下課都在刷廁所。'); }
       else { scene('bed', { v: 'bread' }); yield ask('外面在下課，你在折棉被。', '全寢只剩你、棉被，和走廊上的笑聲。', [['重來', '']]); note('重折內務，沒得下課。'); }
     }
@@ -541,20 +614,21 @@ const Day = (() => {
       if (i === 0) { note('下雨，穿上小飛俠。'); return; }
       if (i === 1) { if (chance(.5)) { note('一次就套進小飛俠，很帥。'); g.good.push('一秒穿小飛俠'); return; } wit(15); scene('poncho', { lost: 1 }); yield ask('洞呢？', '全連看著一坨會走路的綠色，撞上旗桿。', [['往光的方向走', '']]); bad('在小飛俠裡迷路', .6); note('在小飛俠裡找不到洞，撞到旗桿。'); return; }
       scene('poncho', { two: 1 }); wit(30); g.tag.add('dragon'); if (chance(.5)) { yield* sgt('「那隻雙頭龍，出列！」', '「兩個頭一件雨衣，國防預算有這麼少嗎！」', [['是，班長！（合音）', '']]); bad('雙頭龍出列', .6); } else { g.karma = 1; yield ask('兩個頭，一件雨衣。', '意外地溫暖，走路要喊一二。', [['一！二！', '']]); } note('跟鄰兵共穿一件小飛俠。'); }
-    function* rifle() { scene('armory'); const x = String(100000 + (r() * 899999 | 0)), fake = [x.slice(0, 4) + x[5] + x[4], x.slice(0, 2) + x[3] + x[2] + x.slice(4)].filter(y => y !== x); note('軍械室取槍。');
+    function* rifle() { scene('armory'); const x = String(100000 + (r() * 899999 | 0)), fake = [x.slice(0, 4) + x[5] + x[4], x.slice(0, 2) + x[3] + x[2] + x.slice(4)].filter(y => y !== x); note('軍械室取槍。'); { const x = SCHED[seg(w.t)]; if (x[2] === 'armory') { x[1] = w.t < 420 ? '扛槍集合' : '扛槍帶往教室'; x[2] = 'tent'; } }
       yield ask('軍械室取槍。', `你的槍號是 <b style="display:inline">${x}</b>。`, [['記住了', '']]); if (!chance(.55)) return; const o = shuf([x, ...fake], r); const i = yield* sgt(`「${no}，槍號！」`, '「大聲報出來！」', o.map(y => [y, '']));
       if (o[i] === x) { g.good.push('槍號答對'); note('槍號答對。'); } else { yield* sgt('「那是你的槍嗎！」', '「交互蹲跳，邊跳邊念！」', [['是！', '']]); bad('槍號答錯', .6); note('槍號答錯，罰交互蹲跳。'); if (w.t > me.urge) hold(-15); } }
-    function* giveback() { scene('armory'); w.place = '擦槍、還槍'; const i = yield ask('擦槍，還槍。', '班長在檢查槍管。', [['擦乾淨', '8 分鐘'], ['隨便擦擦', '2 分鐘，可能被退']]); yield run(i ? 2 : 8, '擦槍。', '', 6); if (i && chance(.5)) { yield* sgt('「這叫擦過？」', '「重擦！」', [['是，班長！', '']]); g.delay[gunLate ? 10 : 9] = 6; bad('槍沒擦乾淨', .5); yield run(6, '重擦。', '', 6); note('槍沒擦乾淨，被退回重擦。'); } else note('還槍。'); }
+    function* giveback() { scene('armory'); w.place = '擦槍、還槍'; { const x = SCHED[seg(w.t)]; if (x[2] === 'armory') { x[1] = '收操、小盥洗'; x[2] = 'barrack'; } } const i = yield ask('擦槍，還槍。', '班長在檢查槍管。', [['擦乾淨', '8 分鐘'], ['隨便擦擦', '2 分鐘，可能被退']]); yield run(i ? 2 : 8, '擦槍。', '', 6); if (i && chance(.5)) { yield* sgt('「這叫擦過？」', '「重擦！」', [['是，班長！', '']]); g.delay[gunLate ? 10 : 9] = 6; bad('槍沒擦乾淨', .5); yield run(6, '重擦。', '', 6); note('槍沒擦乾淨，被退回重擦。'); } else note('還槍。'); }
     const ev = (b, p, kind) => function* () { if (chance(p)) { setScene(); w.place = place(); return yield* event(b, b.start, kind); } };
-    const AG = { 1: [[380, rollcall], [402, gunEarly ? rifle : cleaning], [416, () => chance(.35) ? marchSong() : null], [421, breakfast], [441, inspection], [447, pack]], 2: [[471, !gun ? () => null : gunEarly ? cleaning : rifle], [486, () => c.rain && chance(.85) ? raincoat() : null], [500, .6]], 3: [[556, .7]], 4: [[628, .75], [696, lunch]], 6: [[803, packcheck], [822, .6]], 7: [[876, .7]], 8: [[946, .7]], 9: [[1005, .45], [1031, !gun || gunLate ? () => null : giveback], [1056, dinner]], 10: [[1121, gunLate ? giveback : () => null], [1146, .5]] };
+    const AG = { 1: [[380, rollcall], [400, gunEarly ? rifle : cleaning], [415, () => chance(.35) ? marchSong() : null], [420, breakfast], [440, inspection], [447, pack]], 2: [[470, !gun ? () => null : gunEarly ? cleaning : rifle], [486, () => c.rain && chance(.85) ? raincoat() : null], [490, () => c.type === 1 ? sardine() : null], [500, .6]], 3: [[556, .7]], 4: [[628, .75], [696, lunch]], 6: [[800, packcheck], [810, () => c.type === 2 ? sardine() : null], [822, .6]], 7: [[876, .7]], 8: [[946, .7]], 9: [[1005, .45], [1030, !gun || gunLate ? () => null : giveback], [1056, dinner]], 10: [[1120, gunLate ? giveback : bathE ? () => bath(1180) : () => null], [1146, bathE ? 0 : .5]] };
 
     let endless = true;
     day: for (const b of WIN.slice(1)) {
       for (const [t, f, kind] of AG[b.k] || []) { if (w.t > b.start - (t === 447 ? 1 : 8)) break;
-        if (g.pend && w.t >= g.pend - 30) { come(); me.limit = Math.min(me.limit, w.t + U(45, 90)); me.fade = me.limit + 15; g.felt = 1; g.pend = 0; note('肚子開始翻攪，不妙。'); if (g.virus) { bad('被鄰兵傳染腸胃炎', 1.5); note('被鄰兵傳染腸胃炎了。'); } yield ask('咕嚕嚕嚕……', (g.virus ? '被鄰兵傳染腸胃炎了。' : g.lax ? '醫生鄰兵的藥發作了。他沒有騙你。' : g.milk ? '冰奶茶發作了。' : g.bad4 ? g.bad4 + '有問題。' : '剛剛買的東西發作了。'), [['完了', '能憋的時間大幅縮短']]); }
-        if (!(yield* pass(t))) { endless = false; break day; } setScene(); w.place = place(); const x = typeof f === 'number' ? ev(b, f, kind)() : f(); if (x && (yield* x) === 'end') { endless = false; break day; } }
+        if (g.pend && w.t >= g.pend - 30) { come(); me.limit = Math.min(me.limit, w.t + U(25, 50)); me.fade = me.limit + 15; g.felt = 1; g.pend = 0; note('肚子開始翻攪，不妙。'); if (g.virus) { bad('被鄰兵傳染腸胃炎', 1.5); note('被鄰兵傳染腸胃炎了。'); } yield ask('咕嚕嚕嚕……', (g.virus ? '被鄰兵傳染腸胃炎了。' : g.sick ? '早上那個臭水壺，回來找你了。' : g.lax ? '醫生鄰兵的藥發作了。他沒有騙你。' : g.milk ? '冰奶茶發作了。' : g.bad4 ? g.bad4 + '有問題。' : '剛剛買的東西發作了。'), [['完了', '能憋的時間大幅縮短']]); }
+        if (!(yield* pass(t))) { endless = false; break day; } setScene(); w.place = place(); const x = typeof f === 'number' ? ev(b, f, kind)() : f(); if (x && /^(end|over)$/.test(yield* x)) { endless = false; break day; } }
       if (w.t < b.start && !(yield* pass(b.start + (g.delay[b.k] || 1) - (g.early[b.k] || 0)))) { endless = false; break; }
-      if (g.blocked.has(b.k)) { if (g.why && b.k < 3 && !outing(b.start) && w.t < b.end - 3) { w.place = b.name; if ((yield* punish(b)) === 'end') { endless = false; break; } } else if (w.t >= me.urge) note(outing(b.start) ? `${b.name}：人在外面，沒有廁所。` : `${b.name}：被取消了。`); if (w.t < b.end && !(yield* pass(b.end))) { endless = false; break; } continue; }
+      if (g.blocked.has(b.k)) { if (g.pun === b.k && w.t < b.end - 3) { w.place = b.name; scene('book'); yield ask('下課，你在畫格子。', '班長說這麼愛畫線，就把整本畫完。畫到第三頁，你覺得這樣可以下圍棋。', [['繼續畫', '']]); note('下課都在成功本上畫格子。'); } else if (g.why && b.k < 3 && !outing(b.start) && w.t < b.end - 3) { w.place = b.name; if ((yield* punish(b)) === 'end') { endless = false; break; } } else if (w.t >= me.urge) note(outing(b.start) ? `${b.name}：人在外面，沒有廁所。` : `${b.name}：被取消了。`); if (w.t < b.end && !(yield* pass(b.end))) { endless = false; break; } continue; }
+      if (b.k === 10) { yield* evening(b); endless = false; break; }
       if (w.t >= b.hard - 3) { if (w.t < b.end) if (!(yield* pass(b.end))) { endless = false; break; } continue; }
       if (w.t < me.urge && me.urge < b.end - 4 && !(yield* pass(me.urge + DT))) { endless = false; break; }
       if (w.t < me.urge && !b.off && b.k > 1 && w.t < b.end - 4 && chance(.3)) { scene('vend'); w.place = b.name; if (!(yield ask('下課。肚子還沒動靜。', '', [['去投飲料', ''], ['坐著發呆', '']]))) yield* vending(); }
@@ -571,13 +645,13 @@ const Day = (() => {
   }
   // 綽號：由上往下第一個符合的（越上面越稀有）
   const L = (g, re) => g.log.some(x => re.test(x[1])), B = (g, x) => g.bad.some(y => y[0] === x);
-  const NICK = [['甘油球', '第七天的男人', g => g.tag.has('enema')], ['褲底有事', '洗衣場的人認得他', g => g.end === 'pants'], ['超人', '枕頭有披風', g => L(g, /披風枕頭/)], ['御飯糰', '抱著棉被站過兩節下課', g => L(g, /三角形棉被/)], ['野戰部隊', '大自然就是他的廁所', g => g.wild], ['潛水員', 'S腰帶他撿過', g => L(g, /徒手從馬桶/)], ['水電工', '吸盤交給他就對了', g => L(g, /通了！/)], ['開門見山', '在小便斗旁敬禮的那個', g => g.tag.has('salute')], ['嫌疑犯', '沒人問就說不是他', g => g.tag.has('shower')], ['尾巴', '走到哪拖到哪', g => g.tag.has('tail')], ['童軍繩', '褲子的事不要問', g => g.tag.has('rip')], ['成功本', '精神食糧拿來擦', g => g.diary], ['單腳襪', '永遠少一隻', g => g.sock], ['門神', '他家大門常打開', g => g.tag.has('zip')], ['火力連遺珠', '聲音可以報靶', g => g.tag.has('loud')], ['半秒哥', '咳嗽永遠快半秒', g => g.tag.has('cough')], ['簽名哥', '本間住戶', g => g.tag.has('sign')], ['事故一員', '全營都知道他在哪', g => g.late > 0], ['大水哥', '看到他進廁所，記得穿雨鞋', g => L(g, /落跑被抓|水一直上來/) && !B(g, '被噴到')], ['夾斷俠', '收放自如', g => g.forced], ['方圓半步', '隊伍自動讓開', g => g.tag.has('smell')], ['扁衛生紙', '它昨天還是方的', g => g.tag.has('pack')], ['小蜜蜂受害者', '阿嬤記得他', g => g.runny && L(g, /跟(小蜜蜂|發財車阿伯)買/)], ['小饅頭', '他沒洗手', g => g.tag.has('hand')], ['掌聲響起', '拉個屎全連鼓掌', g => g.tag.has('clap')], ['抓癢哥', '國歌放一半，他先動了', g => g.tag.has('move')], ['石頭', '進來就沒出去過', g => g.end === 'gone'], ['守夜人', '熄燈了還在等', g => g.end === 'none'], ['模範大兵', '平安拉完，沒人知道他離開過', g => g.end === 'done' && !g.bad.length], ['拉屎王', '鄰兵見到他要叫學長', g => g.tag.has('duel')], ['爆破手', '工兵連想挖角他', g => g.tag.has('boom')], ['雙頭龍', '一件雨衣，兩個腦袋', g => g.tag.has('dragon')], ['浴廁班長', '馬桶亮到可以當鏡子', g => g.tag.has('clean')], ['阿明的朋友', '他沒有吃阿明', g => g.tag.has('pig')], ['愛的見證人', '他呼叫過反甲連', g => g.tag.has('anti')], ['划船手', '在馬桶上也能前進', g => g.tag.has('row')], ['大戶', '一條抵三條', g => g.stool && g.stool.g > 300], ['子彈', '一粒一粒的', g => g.stool && g.stool.k === 1], ['香蕉', '標準教材', g => g.stool && g.stool.k === 4], ['快槍', '別人還在脫褲子，他洗手了', g => g.stool && g.me.dur < 5.5], ['木頭人', '蚊子叮他，他不動', g => g.tag.has('still')], ['路人', '平凡的一天，平凡的一坨', () => true]];
+  const NICK = [['甘油球', '第七天的男人', g => g.tag.has('enema')], ['褲底有事', '洗衣場的人認得他', g => g.end === 'pants'], ['超人', '枕頭有披風', g => L(g, /披風枕頭/)], ['御飯糰', '抱著棉被站過兩節下課', g => L(g, /三角形棉被/)], ['野戰部隊', '大自然就是他的廁所', g => g.wild], ['潛水員', 'S腰帶他撿過', g => L(g, /徒手從馬桶/)], ['水電工', '吸盤交給他就對了', g => L(g, /通了！/)], ['開門見山', '在小便斗旁敬禮的那個', g => g.tag.has('salute')], ['嫌疑犯', '沒人問就說不是他', g => g.tag.has('shower')], ['尾巴', '走到哪拖到哪', g => g.tag.has('tail')], ['童軍繩', '褲子的事不要問', g => g.tag.has('rip')], ['成功本', '精神食糧拿來擦', g => g.diary], ['單腳襪', '永遠少一隻', g => g.sock], ['門神', '他家大門常打開', g => g.tag.has('zip')], ['火力連遺珠', '聲音可以報靶', g => g.tag.has('loud')], ['半秒哥', '咳嗽永遠快半秒', g => g.tag.has('cough')], ['簽名哥', '本間住戶', g => g.tag.has('sign')], ['事故一員', '全營都知道他在哪', g => g.late > 0], ['大水哥', '看到他進廁所，記得穿雨鞋', g => L(g, /落跑被抓|水一直上來/) && !B(g, '被噴到')], ['夾斷俠', '收放自如', g => g.forced], ['方圓半步', '隊伍自動讓開', g => g.tag.has('smell')], ['扁衛生紙', '它昨天還是方的', g => g.tag.has('pack')], ['小蜜蜂受害者', '阿嬤記得他', g => g.runny && L(g, /跟小蜜蜂買/)], ['小饅頭', '他沒洗手', g => g.tag.has('hand')], ['掌聲響起', '拉個屎全連鼓掌', g => g.tag.has('clap')], ['抓癢哥', '國歌放一半，他先動了', g => g.tag.has('move')], ['石頭', '進來就沒出去過', g => g.end === 'gone'], ['守夜人', '熄燈了還在等', g => g.end === 'none'], ['模範大兵', '平安拉完，沒人知道他離開過', g => g.end === 'done' && !g.bad.length], ['棋王', '成功本上沒有輸過', g => g.tag.has('five')], ['原味', '洗澡時間他都在別的地方', g => g.tag.has('nobath')], ['拉屎王', '鄰兵見到他要叫學長', g => g.tag.has('duel')], ['爆破手', '工兵連想挖角他', g => g.tag.has('boom')], ['雙頭龍', '一件雨衣，兩個腦袋', g => g.tag.has('dragon')], ['浴廁班長', '馬桶亮到可以當鏡子', g => g.tag.has('clean')], ['阿明的朋友', '他沒有吃阿明', g => g.tag.has('pig')], ['愛的見證人', '他呼叫過反甲連', g => g.tag.has('anti')], ['划船手', '在馬桶上也能前進', g => g.tag.has('row')], ['大戶', '一條抵三條', g => g.stool && g.stool.g > 300], ['子彈', '一粒一粒的', g => g.stool && g.stool.k === 1], ['香蕉', '標準教材', g => g.stool && g.stool.k === 4], ['快槍', '別人還在脫褲子，他洗手了', g => g.stool && g.me.dur < 5.5], ['木頭人', '蚊子叮他，他不動', g => g.tag.has('still')], ['路人', '平凡的一天，平凡的一坨', () => true]];
   // 綽號前面那句話：看今天有多少人看到你出糗，不是每次都全連皆知
   const lead = g => g.end === 'done' && !g.bad.length ? '平安下莊。大兵日記上，你封自己為' : g.wit >= 200 ? '從今天起，兩個連都叫你' : g.wit >= 100 || g.end === 'pants' ? '從今天起，全連叫你' : g.wit >= 30 ? '從今天起，半個連都叫你' : g.wit >= 10 ? '從今天起，有幾個人私下叫你' : g.wit > 0 ? '看到的那個人，之後都叫你' : g.end === 'done' ? '沒有人看到。只有你自己知道，你是' : '熄燈後躺在床上，你覺得自己是';
 
   // 事件圖鑑：[名稱, 分類, 比對畫面標題]。新增事件記得加一筆，測試會檢查每一筆都遇得到
-  const EVENTS = [['升旗典禮', '營區', /升旗典禮！/], ['唱軍歌', '營區', /預備，唱！$/], ['出來起歌', '營區', /起歌！/], ['精神答數', '營區', /^精神答數/], ['浴室懸案', '營區', /誰在浴室大便/], ['第七天', '營區', /^第七天了/], ['內務檢查', '營區', /停在你的床前/], ['御飯糰棉被', '營區', /看著三角形|這誰的/], ['披風枕頭', '營區', /超人喔|它有名字/], ['扁掉的衛生紙', '營區', /怎麼是扁的/], ['掃廁所公差', '營區', /今天掃廁所/], ['抽考槍號', '營區', /，槍號！/], ['幫打飯班', '營區', /^打飯班少/], ['誰還沒大便', '營區', /誰還沒大便/], ['小飛俠', '營區', /全體穿小飛俠/], ['小飛俠迷路', '營區', /^洞呢/], ['防彈豬排', '營區', /^筷子插不進去/], ['帶毛豬腳', '營區', /^它還有毛/], ['糖當鹽', '營區', /都是甜的/],
-    ['小蜜蜂', '課間', /^小蜜蜂來了/], ['發財車阿伯', '課間', /^發財車來了/], ['醫生鄰兵', '課間', /入伍前是醫生/], ['鄰兵炫耀', '課間', /^鄰兵一臉舒服/], ['抱棉被罰站', '課間', /^抱著棉被/], ['御飯糰攤販', '課間', /^第二節下課，你還抱著/], ['沒收下課', '課間', /你在刷廁所|你在折棉被/], ['雨天說書', '課間', /帳篷下發呆/], ['雨衣毒氣室', '課間', /^你在小飛俠裡/], ['熱食部阿姨', '課間', /^熱食部阿姨/], ['招募士', '課間', /^招募士/], ['敵後投飲料', '課間', /^飲料機就在/], ['出公差', '課間', /兩個公差|還看後面/], ['截油槽', '課間', /^味道衝上來/], ['爽公差', '課間', /班長不見了/], ['督導來了', '課間', /等一下有督導/], ['營區停水', '課間', /營區停水/], ['全班連坐', '課間', /誰准你自己/], ['馬桶誰塞的', '課間', /馬桶誰塞/], ['腸胃炎鄰兵', '課間', /抱著肚子/], ['醫務所', '課間', /臉色發白/], ['模仿班長', '課間', /學班長講話/], ['雨天看影片', '課間', /改看影片/], ['冰咖啡', '課間', /一罐冰咖啡/], ['撿到識別證', '課間', /一張識別證/], ['一陣絞痛', '課間', /一陣絞痛/], ['灌水', '課間', /取水壺/], ['借衛生紙', '課間', /^鄰兵小聲問/], ['舉手報告', '課間', /看了你三秒|你又怎樣/], ['圓鍬與草叢', '課間', /一把圓鍬/],
+  const EVENTS = [['升旗典禮', '營區', /升旗典禮！/], ['唱軍歌', '營區', /預備，唱！$/], ['出來起歌', '營區', /起歌！/], ['精神答數', '營區', /^精神答數/], ['浴室懸案', '營區', /誰在浴室大便/], ['第七天', '營區', /^第七天了/], ['內務檢查', '營區', /停在你的床前/], ['御飯糰棉被', '營區', /看著三角形|這誰的/], ['披風枕頭', '營區', /超人喔|它有名字/], ['扁掉的衛生紙', '營區', /怎麼是扁的/], ['掃廁所公差', '營區', /今天掃廁所/], ['抽考槍號', '營區', /，槍號！/], ['幫打飯班', '營區', /^打飯班少/], ['誰還沒大便', '營區', /誰還沒大便/], ['小飛俠', '營區', /全體穿小飛俠/], ['小飛俠迷路', '營區', /^洞呢/], ['拉完再躺', '營區', /躺回床上/], ['臭水壺', '營區', /^水壺一打開/], ['大地震', '營區', /搬到集合場/], ['蚊帳模型', '營區', /你的蚊帳/], ['沙丁魚中戰', '營區', /^中戰來了/], ['中戰毒氣室', '營區', /^車上有人放屁/], ['全連洗澡', '營區', /^全連洗澡/], ['手機時間', '營區', /^手機發下來/], ['防彈豬排', '營區', /^筷子插不進去/], ['帶毛豬腳', '營區', /^它還有毛/], ['糖當鹽', '營區', /都是甜的/],
+    ['小蜜蜂', '課間', /^小蜜蜂來了/], ['發財車阿伯', '課間', /^小蜜蜂開發財車/], ['醫生鄰兵', '課間', /入伍前是醫生/], ['鄰兵炫耀', '課間', /^鄰兵一臉舒服/], ['抱棉被罰站', '課間', /^抱著棉被/], ['御飯糰攤販', '課間', /^第二節下課，你還抱著/], ['沒收下課', '課間', /你在刷廁所|你在折棉被/], ['雨天說書', '課間', /帳篷下發呆/], ['五子棋', '課間', /推過來/], ['畫格子', '課間', /你在畫格子/], ['臭雨衣', '課間', /別人的味道/], ['雨衣毒氣室', '課間', /^你在小飛俠裡/], ['熱食部阿姨', '課間', /^熱食部阿姨/], ['招募士', '課間', /^招募士/], ['敵後投飲料', '課間', /^飲料機就在/], ['出公差', '課間', /兩個公差|還看後面/], ['截油槽', '課間', /^味道衝上來/], ['爽公差', '課間', /班長不見了/], ['督導來了', '課間', /等一下有督導/], ['營區停水', '課間', /營區停水/], ['全班連坐', '課間', /誰准你自己/], ['馬桶誰塞的', '課間', /馬桶誰塞/], ['腸胃炎鄰兵', '課間', /抱著肚子/], ['醫務所', '課間', /臉色發白/], ['模仿班長', '課間', /學班長講話/], ['雨天看影片', '課間', /改看影片/], ['冰咖啡', '課間', /一罐冰咖啡/], ['撿到識別證', '課間', /一張識別證/], ['一陣絞痛', '課間', /一陣絞痛/], ['灌水', '課間', /取水壺/], ['借衛生紙', '課間', /^鄰兵小聲問/], ['舉手報告', '課間', /看了你三秒|你又怎樣/], ['圓鍬與草叢', '課間', /一把圓鍬/],
     ['擦好被搶走', '廁所', /^你被推開了/], ['看海的約定', '廁所', /四隻腳/], ['小便斗前的連長', '廁所', /^連長站在/], ['別連的學弟', '廁所', /色識別證，/], ['隔板上的頭', '廁所', /一顆頭/], ['管制水電', '廁所', /^燈突然關/], ['空襲', '廁所', /^一瓢水/], ['幾連幾號', '廁所', /幾連幾號/], ['掃把鎖門', '廁所', /^掃把卡/], ['拉屎問卷', '廁所', /一張紙條/], ['隔壁配音', '廁所', /開始配音/], ['隔壁好臭', '廁所', /味道飄過來/], ['伸進來的手', '廁所', /一隻手/], ['宣導小卡', '廁所', /^門後貼著小卡/], ['拖地的雨衣', '廁所', /下擺拖到地上/], ['蟑螂', '廁所', /蟑螂/], ['蚊子', '廁所', /^大腿被蚊子/], ['S腰帶落水', '廁所', /S腰帶滑/], ['無聲對峙', '廁所', /沒有聲音了/], ['廁所泡麵', '廁所', /吃泡麵/], ['門板文學', '廁所', /^門板/], ['安官的關心', '廁所', /皮靴聲/], ['腳麻', '廁所', /^腳麻/], ['水花反彈', '廁所', /^噗通/], ['輔導長開門', '廁所', /^門把一直/], ['廁所大合唱', '廁所', /唱〈夜襲〉/], ['叩、叩、叩', '廁所', /^叩、叩/], ['催命敲門', '廁所', /有人在敲門/], ['死結', '廁所', /死結/], ['水位上升', '廁所', /^水位在/], ['隔板下的善意', '廁所', /下面遞來/], ['踹門', '廁所', /^砰！門/],
     ['先鋒屁', '拉屎', /^噗(——|、)/], ['羊咩咩', '拉屎', /^咚。/], ['開閘', '拉屎', /^開閘|^還沒坐穩/], ['縮回去', '拉屎', /^沒動靜。$|縮回去了/], ['第二波', '拉屎', /^第二波|^還有！/], ['卡住了', '拉屎', /^卡住了/], ['感覺還有', '拉屎', /^感覺還有/], ['眼冒金星', '拉屎', /一片金星/],
     ['童軍繩', '歸隊', /沒有東西可以綁/], ['拖著一條', '歸隊', /後面的人在笑/], ['大便對決', '歸隊', /^對決時間/], ['門沒關', '歸隊', /你門沒關/], ['沒洗的手', '歸隊', /小饅頭/], ['各退半步', '歸隊', /各退了半步/], ['拉出來沒有', '歸隊', /拉出來沒有/], ['事故原因：大號', '歸隊', /實到九十九/],
