@@ -9,6 +9,9 @@
   let mode = 'free'; // free：一般；retry：同一天重來，不計紀錄；daily：每日一屎
   let card = null, cardMsg = '';
   const rec = Object.assign({ n: 0, sum: 0, best: 0, days: 2, nick: [], ev: [], gr: '' }, json('gosh2')); rec.xp ??= 0; // 戰功只從每日一屎來
+  // 金色是每日一屎拿到的，灰色是練習拿到的。ev、nick 是全部，ge、gn 是其中金色的
+  rec.ge ??= []; if (!rec.gn) rec.gn = [json('goshday')?.nick].filter(x => rec.nick.includes(x));
+  const pics = Object.assign({ e: {}, n: {} }, json('goshpic')), keepPic = () => store.set('goshpic', JSON.stringify(pics));
   // 馬桶軍階：[戰功, 軍階]。口袋小道具：[代號, 名稱, 需要幾點戰功]
   const RANK = [[0, '二等兵'], [150, '一等兵'], [400, '上等兵'], [800, '下士'], [1400, '中士'], [2200, '上士'], [3200, '士官長'], [4500, '大便強']], rankOf = p => RANK.findLastIndex(x => p >= x[0]);
   const ITEMS = [['paper', '衛生紙，多三張', 0], ['mint', '薄荷棒，比較不怕臭', 150], ['wet', '濕紙巾，擦得乾淨', 400], ['sugar', '黑糖，多憋半小時', 800]];
@@ -37,22 +40,35 @@
     const run = view === 'daily' && saved(); $('start').innerHTML = view === 'daily' ? `每日一屎 ${dayName(today())}<small>${run ? '接著玩剛剛那一天' : '今天只能玩一次，算戰功'}</small>` : '部隊起床！<small>自由練習，不算戰功</small>';
     $('redeal').textContent = view === 'daily' ? '自由練習' : '換一天'; $('daily').hidden = view === 'daily'; $('daily').disabled = !!d; $('daily').textContent = d ? `今天的每日一屎：${d.total} 分，明天再來` : `回到每日一屎 ${dayName(today())}`;
     $('rec').textContent = rec.n ? `已過 ${rec.n} 天，平均滿意度 ${Math.round(rec.sum / rec.n)}，最高 ${rec.best}。` : ''; $('rec').hidden = !rec.n;
-    const got = Day.NICK.filter(n => rec.nick.includes(n[0])).length; $('nicks').firstElementChild.textContent = `綽號臂章 ${got}／${Day.NICK.length}`;
-    $('patches').innerHTML = Day.NICK.map(n => rec.nick.includes(n[0]) ? `<li>${n[0]}</li>` : `<li class="no" aria-label="還沒拿到">${'？'.repeat(n[0].length)}</li>`).join('');
-    const E = Day.EVENTS, seen = E.filter(e => rec.ev.includes(e[0])).length; $('evs').firstElementChild.textContent = `事件圖鑑 ${seen}／${E.length}`;
-    $('evlist').innerHTML = [...new Set(E.map(e => e[1]))].map(k => { const L = E.filter(e => e[1] === k); return `<h3>${k} ${L.filter(e => rec.ev.includes(e[0])).length}／${L.length}</h3><p>${L.map(e => rec.ev.includes(e[0]) ? `<b>${e[0]}</b>` : '<span>？？？</span>').join('')}</p>`; }).join('');
+    const got = Day.NICK.filter(n => rec.nick.includes(n[0])).length; $('nicks').firstElementChild.textContent = `綽號臂章 ${got}／${Day.NICK.length}${rec.gn.length ? `，金色 ${rec.gn.length}` : ''}`;
+    $('patches').innerHTML = Day.NICK.map(n => rec.nick.includes(n[0]) ? `<li><button data-n="${n[0]}" class="${rec.gn.includes(n[0]) ? 'gold' : ''}">${n[0]}</button></li>` : `<li class="no" aria-label="還沒拿到">${'？'.repeat(n[0].length)}</li>`).join('');
+    const E = Day.EVENTS, seen = E.filter(e => rec.ev.includes(e[0])).length; $('evs').firstElementChild.textContent = `事件圖鑑 ${seen}／${E.length}${rec.ge.length ? `，金色 ${rec.ge.length}` : ''}`;
+    $('evlist').innerHTML = KEY + [...new Set(E.map(e => e[1]))].map(k => { const L = E.filter(e => e[1] === k); return `<h3>${k} ${L.filter(e => rec.ev.includes(e[0])).length}／${L.length}</h3><p>${L.map(e => rec.ev.includes(e[0]) ? `<button data-e="${e[0]}" class="${rec.ge.includes(e[0]) ? 'gold' : ''}">${e[0]}</button>` : '<span>？？？</span>').join('')}</p>`; }).join('');
     show('intro');
   }
+  // 圖鑑：點下去看當時的畫面
+  const KEY = '<p class="key"><span><i class="gold"></i>每日一屎拿到</span><span><i></i>自由練習拿到</span></p>';
+  const peek = (k, n) => { const x = pics[k][n], gold = rec[k === 'e' ? 'ge' : 'gn'].includes(n), d = k === 'n' && Day.NICK.find(z => z[0] === n);
+    $('pop').className = gold ? 'gold' : ''; $('pg').textContent = (gold ? '每日一屎' : '自由練習') + (x && x.d ? ' ' + dayName(x.d) : ''); $('pn').textContent = k === 'n' ? '「' + n + '」' : n;
+    let svg = ''; try { svg = x ? (x.s.poop ? Art.poop(x.s.poop, x.s.wild) : Art.draw(x.s, x.r)).replace('id="pb"', '').replace('id="pt"', '') : ''; } catch (e) {} $('pp').innerHTML = svg; $('pp').hidden = !svg;
+    $('pt1').innerHTML = (d ? d[1] + '。' : '') + (x && x.t && k === 'e' ? '<b>' + x.t + '</b> ' + (x.x || '') : ''); $('pt2').textContent = x ? (k === 'n' && x.t ? '那時候：' + x.t : '') : '這是以前拿到的，當時沒有留下照片。再遇到一次就會補上。'; $('pop').showModal(); };
+  $('patches').onclick = $('evlist').onclick = e => { const b = e.target.closest('button'); if (b) b.dataset.n ? peek('n', b.dataset.n) : peek('e', b.dataset.e); };
+  $('px').onclick = () => $('pop').close(); $('pop').onclick = e => { if (e.target === $('pop')) $('pop').close(); };
   // 遊戲說明：第一次按開始時先看一次，之後從首頁隨時可看
   let after = null; const guide = then => { after = then; if (!$('g0').innerHTML) { const st = Array.from({ length: 15 }, () => ({})); $('g0').innerHTML = Art.draw({ type: 'yard', q: 5 }); $('g1').innerHTML = Art.draw({ type: 'hall', pos: 3, known: Array(15).fill(null), state: 0, st }); $('g2').innerHTML = Art.draw({ type: 'stall' }).replace('id="pb"', '').replace('id="pt"', ''); $('g3').innerHTML = Art.draw({ type: 'flag', p: .8 }); } $('law1').hidden = false; $('law2').hidden = true; show('guide'); };
   $('ready').onclick = () => { store.set('goshhelp', '2'); after(); }; $('gn').onclick = () => { $('law1').hidden = true; $('law2').hidden = false; scrollTo(0, 0); }; $('help').onclick = () => guide(() => show('intro'));
   // tape 記下每個選擇和中間走了幾步。每日一屎隨時存檔，重新整理就照帶子重播，接著玩
   let tape = []; const tick = () => { const l = W.me.loud ? 1 : 0, e = tape[tape.length - 1]; if (Array.isArray(e) && e[1] === l) e[0]++; else tape.push([1, l]); W.step(); };
-  const replay = t => { for (const e of t) if (Array.isArray(e)) for (let i = 0; i < e[0]; i++) { W.me.loud = !!e[1]; W.step(); } else { const x = G.next(e < 0 ? undefined : e); if (x.done) throw 0; Q = x.value; } tape = t; acc = 0; shown = 0; held = false; born = performance.now(); ui(); };
-  function begin(m) { mode = m; C.job ??= Day.mission(C); C.lyrics = C.daily ? [] : songs(); W = new Day.World(C); G = Day.day(C, W); sig = null; level = 0; rang = false; fresh = []; tape = []; show('game'); const t = m === 'daily' && saved(); if (t) try { return replay(t); } catch (e) { W = new Day.World(C); G = Day.day(C, W); tape = []; } feed(); }
+  const replay = t => { for (const e of t) if (Array.isArray(e)) for (let i = 0; i < e[0]; i++) { W.me.loud = !!e[1]; W.step(); } else { const x = G.next(e < 0 ? undefined : e); if (x.done) throw 0; Q = x.value; watch(Q); } tape = t; acc = 0; shown = 0; held = false; born = performance.now(); ui(); };
+  function begin(m) { mode = m; C.job ??= Day.mission(C); C.lyrics = C.daily ? [] : songs(); W = new Day.World(C); G = Day.day(C, W); sig = null; level = 0; rang = false; fresh = []; gilt = []; snaps = {}; tape = []; show('game'); const t = m === 'daily' && saved(); if (t) try { return replay(t); } catch (e) { W = new Day.World(C); G = Day.day(C, W); tape = []; snaps = {}; } feed(); }
 
   // 事件圖鑑：看畫面標題認事件
-  let fresh = []; const spot = q => { for (const e of Day.EVENTS) if (e[2].test(q.title) && !rec.ev.includes(e[0])) { rec.ev.push(e[0]); fresh.push(e[0]); store.set('gosh2', JSON.stringify(rec)); } };
+  let fresh = [], gilt = [], snaps = {};
+  const plain = x => String(x || '').replace(/<[^>]*>/g, ''), snap = q => { const s = W.scene || {}; return { s: { ...s, st: s.st && s.st.map(x => ({ squat: x.squat })) }, r: C.rain ? 1 : 0, t: plain(q.title), x: plain(q.text), d: today() }; };
+  const spot = q => { let ch = 0; for (const e of Day.EVENTS) if (e[2].test(q.title)) { const n = e[0], gold = mode === 'daily' && !rec.ge.includes(n), had = rec.ev.includes(n); if (had && !gold && pics.e[n]) continue;
+      if (!had) { rec.ev.push(n); fresh.push(n); } else if (gold) gilt.push(n); if (gold) rec.ge.push(n); pics.e[n] = snap(q); ch = 1; } if (ch) { store.set('gosh2', JSON.stringify(rec)); keepPic(); } };
+  // 綽號的照片：條件第一次成立的那個畫面。一開始就成立的不算，結算時改用成果圖
+  const watch = q => { const start = !snaps['']; snaps[''] = 1; for (const z of Day.NICK) if (!(z[0] in snaps)) { let y = false; try { y = z[2](W.g); } catch (e) {} if (y) snaps[z[0]] = start ? null : snap(q); } };
   function feed(v) {
     if (v != null && Q) { const o = (Q.opts || Q.btns || [])[v], n = o ? o[0] : ''; if (/放個屁|不管了|用力！|蓋過去/.test(n) || Q.clench) Snd.play('fart'); else if (/按下沖水|再沖一次|提水沖/.test(n)) Snd.play('flush'); }
     tape.push(v ?? -1); if (mode === 'daily') store.set('goshrun', JSON.stringify({ d: C.daily, t: tape })); const x = G.next(v); shown = 0; held = false; if (x.done) { Q = null; end(x.value); return; } Q = x.value; acc = 0; born = performance.now(); ui();
@@ -66,7 +82,7 @@
   $('snd').onclick = () => { Snd.toggle(); mark(); };
 
   function ui() {
-    const q = Q, pushing = q.push && $('act').querySelector('.press'); spot(q); if (!q.push) W.me.loud = false;
+    const q = Q, pushing = q.push && $('act').querySelector('.press'); if (!q.push) W.me.loud = false;
     const o = q.k === 'ask' ? q.opts : q.btns || [], me = W.me, act = $('act');
     const jk = Jokes.line(q, W.place, (W.t - me.urge) / (me.limit - me.urge)); q.joke = jk;
     $('game').classList.toggle('still', !!q.still); $('set').hidden = !!(q.still || q.clench);
@@ -87,7 +103,7 @@
     $('pic').classList.toggle('short', !!q.doors);
     if (q.alert) { Snd.play('knock'); Snd.buzz([120, 60, 120]); }
     if (/哨音|哨子/.test(q.title)) Snd.play('whistle'); else if (/敲門|叩、叩|砰/.test(q.title)) { Snd.play('knock'); Snd.buzz([60, 80, 60]); } else if (W.scene && W.scene.type === 'sgt') Snd.buzz(60);
-    draw(); if (q.sfx) { Snd.play(q.sfx); Snd.buzz(q.sfx === 'plop' ? 40 : [30, 30, 60]); }
+    draw(); spot(q); watch(q); if (q.sfx) { Snd.play(q.sfx); Snd.buzz(q.sfx === 'plop' ? 40 : [30, 30, 60]); }
     if (q.pop) { const p = document.createElement('div'); p.className = 'pop'; p.setAttribute('aria-hidden', 'true'); p.textContent = q.pop; $('pic').append(p); setTimeout(() => p.remove(), 1400); }
   }
   // 五子棋：點格子回傳 200＋格號
@@ -139,16 +155,17 @@
   // [最低分, 評語, 官章]
   const GR = [[88, '神清氣爽，全連第一', '嘉獎'], [74, '通體舒暢', '准假'], [60, '勉強交差', '已閱'], [42, '一言難盡', '再議'], [0, '一場慘劇', '退回']];
   function end(r) {
-    const g = W.g, nk = Day.NICK.find(z => z[2](g)), s = g.stool, ok = g.end === 'done', real = mode !== 'retry', nw = real && !rec.nick.includes(nk[0]), gr = GR.find(x => r.total >= x[0]);
+    const g = W.g, nk = Day.NICK.find(z => z[2](g)), s = g.stool, ok = g.end === 'done', real = mode !== 'retry', nw = real && !rec.nick.includes(nk[0]), up = mode === 'daily' && !rec.gn.includes(nk[0]), gr = GR.find(x => r.total >= x[0]);
     const done = ok && C.job[1](g), was = rankOf(rec.xp), won = mode === 'daily' ? r.total + (done ? 20 : 0) : 0;
     if (real) {
-      rec.xp += won; rec.n++; rec.sum += r.total; rec.best = Math.max(rec.best, r.total); if (nw) rec.nick.push(nk[0]);
+      rec.xp += won; rec.n++; rec.sum += r.total; rec.best = Math.max(rec.best, r.total); if (nw) rec.nick.push(nk[0]); if (up) rec.gn.push(nk[0]);
+      if (nw || up || !pics.n[nk[0]]) { pics.n[nk[0]] = snaps[nk[0]] || { s: ok ? { poop: s, wild: g.wild ? 1 : 0 } : { type: g.end === 'pants' ? 'sgt' : 'barrack' }, t: '', d: today() }; keepPic(); }
       if (mode === 'daily') { store.set('goshday', JSON.stringify({ d: C.daily, total: r.total, nick: nk[0] })); store.set('goshrun', ''); } else rec.days = g.end === 'gone' || g.end === 'none' ? Math.min(10, C.days + 1) : 1;
       if (mode === 'free') rec.debt = g.debt ? 1 : 0; if (g.graf) { const z = { '寫「都是」': '都是', '畫一坨': '（一坨）', '簽上自己的號碼': idOf(C) + ' 到此一拉' }[g.graf]; if (z) rec.gr = z; } store.set('gosh2', JSON.stringify(rec));
     }
     const svg = ok ? Art.poop(s, g.wild) : Art.draw(g.end === 'pants' ? { type: 'sgt' } : { type: 'barrack' }), title = ok && r.total >= 74 ? '榮譽假單' : '檢討報告', stamp = ok ? gr[2] : '退回';
-    $('opic').innerHTML = svg; $('ct').textContent = title; $('nk').textContent = `「${nk[0]}」`; const lead = Day.lead(g); $('lead').textContent = lead; $('newev').innerHTML = fresh.length ? `<b>新解鎖的事件：</b>${fresh.join('、')}。` : ''; $('nd').textContent = nk[1] + '。'; $('tot').firstElementChild.textContent = r.total; $('stamp').textContent = stamp;
-    $('ed').textContent = (ok ? gr[1] : { gone: '屎意消失以後，一直到熄燈都沒有再回來。', pants: '來不及了，拉在褲子上。', none: '熄燈了，一整天都沒拉到。' }[g.end]) + (nw ? '　拿到新綽號！' : '') + (real ? '' : '（重來不計入紀錄）');
+    $('opic').innerHTML = svg; $('ct').textContent = title; $('nk').textContent = `「${nk[0]}」`; const lead = Day.lead(g); $('lead').textContent = lead; $('newev').innerHTML = fresh.length ? `<b>新解鎖的事件${mode === 'daily' ? '（金色）' : '（灰色）'}：</b>${fresh.join('、')}。` : ''; if (gilt.length) $('newev').innerHTML += `${fresh.length ? '<br>' : ''}<b>灰色變金色：</b>${gilt.join('、')}。`; $('nd').textContent = nk[1] + '。'; $('tot').firstElementChild.textContent = r.total; $('stamp').textContent = stamp;
+    $('ed').textContent = (ok ? gr[1] : { gone: '屎意消失以後，一直到熄燈都沒有再回來。', pants: '來不及了，拉在褲子上。', none: '熄燈了，一整天都沒拉到。' }[g.end]) + (nw ? `　拿到${up ? '金色' : ''}新綽號！` : up ? '　這個綽號變成金色了！' : '') + (real ? '' : '（重來不計入紀錄）');
     const now = rankOf(rec.xp), gift = ITEMS.find(x => x[2] && rankOf(x[2]) > was && rankOf(x[2]) <= now); $('job').innerHTML = `附帶任務「${C.job[0]}」：${done ? '完成' : '沒完成'}。` + (mode === 'daily' ? `戰功 +${won}。` : '練習不算戰功。') + (now > was ? `<br><b>升官！現在是${RANK[now][1]}。</b>${gift ? `口袋多了：${gift[1]}。` : ''}` : '') + (real && mode === 'free' && g.debt ? '<br>廁所的事還沒完，明天見。' : '');
     $('wit').textContent = g.wit ? `今天看過你出糗的人：${g.wit >= 200 ? '兩個連，兩百人' : g.wit >= 100 ? '全連一百人，一個都沒漏' : g.wit + ' 人'}` : '今天沒有人看到你出糗，恭喜。';
     $('parts').innerHTML = (r.parts || []).map(p => `<div class="pt"><span>${p[0]}</span><div><i style="width:${p[1] / p[2] * 100}%"></i></div><span>${p[1]}/${p[2]}</span></div>`).join('') + (r.bonus ? `<p><b>加分 +${r.bonus}</b>：用到你喜歡的${r.fav}馬桶。</p>` : '');
