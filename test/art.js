@@ -3,3 +3,5 @@ const D=require('../day.js'),A=require('../art.js');let bad=[],n=0;const ok=(k,f
 const seen=new Map();for(let s=1;s<1500;s++){const c=D.deal(s*17),w=new D.World(c),g=D.day(c,w);let x=g.next(),k=0;while(!x.done&&k++<400){const q=x.value,o=w.scene;if(o){const key=[o.type,o.d,o.a,o.v,o.q,o.n,o.state,o.squat,o.dirt].join();if(!seen.has(key)){seen.set(key,1);ok(key,()=>A.draw({...o},c.rain))}}
 if(q.stool)ok('poop'+q.stool.k,()=>A.poop(q.stool,w.g.wild));if(q.k=='run'){while(w.t<q.to&&!(q.until&&q.until()))w.step();x=g.next()}else x=g.next(Math.random()*q.opts.length|0)}}
 ok('card',()=>A.card('53032'));ok('defs',()=>A.defs);console.log('scenes',n,'bad',bad.length,[...new Set(bad)].slice(0,10));if(bad.length)process.exit(1);
+// 頁面的 id 不能跟插畫定義撞名，不然 getElementById 會抓到圖案
+{const ids=s=>[...s.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]),h=ids(require('fs').readFileSync(__dirname+'/../index.html','utf8')),a=new Set(ids(A.defs)),dup=h.filter((x,i)=>a.has(x)||h.indexOf(x)!==i);console.log('id clash',dup.length,dup);if(dup.length)process.exit(1)}

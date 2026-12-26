@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>忍住還是衝了</title>
-<meta name="description" content="你是陸軍新兵，兩個連共用 15 個馬桶。今天的任務只有一個：順利拉出來。">
-<meta property="og:title" content="忍住還是衝了"><meta property="og:description" content="兩百個新兵，十五個馬桶。你今天拉得出來嗎？">
+<title>步兵連大便強</title>
+<meta name="description" content="步兵連大便強：成為全連最會拉屎的大兵。你是陸軍新兵，兩個連共用 15 個馬桶，今天的任務只有一個：順利拉出來。">
+<meta property="og:title" content="步兵連大便強"><meta property="og:description" content="成為全連最會拉屎的大兵。兩百個新兵，十五個馬桶。">
 <meta property="og:type" content="website"><meta property="og:url" content="https://tjurdt.github.io/Good_shit_DaBing/"><meta property="og:image" content="https://tjurdt.github.io/Good_shit_DaBing/og.png">
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#efe6cb">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23b5382a' d='M0 0h32v32H0z'/%3E%3Ctext x='16' y='24' font-size='22' font-weight='700' text-anchor='middle' fill='%23fbf8ec'%3E忍%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23b5382a' d='M0 0h32v32H0z'/%3E%3Ctext x='16' y='24' font-size='22' font-weight='700' text-anchor='middle' fill='%23fbf8ec'%3E強%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <link rel="stylesheet" href="style.css">
 </head><body><div id="defs"></div><main>
@@ -13,16 +13,31 @@
 <section id="intro">
   <div class="pic short" id="cover"></div>
   <div class="p">
-    <h1>忍住還是衝了</h1>
+    <h1>步兵連大便強<small>成為全連最會拉屎的大兵</small></h1>
     <dl class="doc" id="doc"></dl>
     <button class="go" id="start">部隊起床！</button>
     <div class="two"><button id="daily"></button><button id="redeal">換一天</button></div>
+    <button id="help">遊戲說明</button>
     <p class="dim" id="rec"></p>
-    <details id="wall"><summary></summary><ul id="patches"></ul></details>
+    <details id="nicks"><summary></summary><ul id="patches"></ul></details>
+    <details id="evs"><summary></summary><div id="evlist"></div></details>
     <details><summary>自己加軍歌來接龍</summary>
       <p class="dim">一行一句，每首至少四句。不同首中間空一行。班長會抽問下一句。只存在這支手機裡。</p>
       <textarea id="lyr" rows="6" aria-label="軍歌歌詞，一行一句，不同首中間空一行"></textarea><p class="dim" id="lyn"></p></details>
   </div>
+</section>
+
+<section id="guide" hidden>
+  <div class="p"><h2>遊戲說明</h2>
+    <p>你是陸軍新兵。從起床到熄燈，找一個空檔把大便拉出來，而且拉得漂亮。</p>
+    <ol class="how">
+      <li><div class="pic short" id="g0"></div><p><b>看上面那條。</b>棕色是便意，滿了就是極限。憋太久會縮回去，拉肚子時會直接出事。</p></li>
+      <li><div class="pic short" id="g1"></div><p><b>下課才能衝。</b>到了廁所，點平面圖上的號碼去推門。15 間有乾淨的，也有炸過的。</p></li>
+      <li><div class="pic short" id="g2"></div><p><b>按住用力。</b>按著拉得快，按太久會用力過猛，放開就會緩下來。拉完還要擦、沖、洗手，趕在哨音前歸隊。</p></li>
+      <li><div class="pic short" id="g3"></div><p><b>國歌一響就不要碰螢幕。</b>肚子絞痛時相反：按住夾緊，不能放。</p></li>
+    </ol>
+    <p>滿分 100：拉屎量、舒適度、乾淨度、準時、平安無事。遇過的事件和拿到的綽號都會收進圖鑑。</p>
+    <button class="go" id="ready">知道了</button></div>
 </section>
 
 <section id="game" hidden>
@@ -36,9 +51,9 @@
 <section id="over" hidden>
   <div class="pic short" id="opic"></div>
   <div class="p">
-    <div class="cert"><p id="ct"></p><small>從今天起，全連叫你</small><b id="nk"></b><p id="nd"></p>
+    <div class="cert"><p id="ct"></p><small id="lead"></small><b id="nk"></b><p id="nd"></p>
       <div id="tot"><b></b><span>拉屎滿意度</span></div><div id="stamp"></div></div>
-    <p id="ed"></p><p class="dim" id="wit"></p>
+    <p id="ed"></p><p class="dim" id="wit"></p><p id="newev"></p>
     <div class="two"><button class="go" id="again">再來一天</button><button id="share">存成圖片</button></div>
     <button id="retry">同一天重來</button>
     <div id="parts"></div><dl class="st" id="ost"></dl><p id="gb"></p>
