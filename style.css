@@ -32,6 +32,7 @@ textarea{width:100%;font:16px/1.5 "Noto Sans TC",sans-serif;padding:10px;border:
 #patches li.no{background:none;border:1.5px dashed var(--line);color:var(--mute)}
 
 #evlist h3{font:700 16px/1.4 var(--kai);margin:8px 0 4px}#evlist p{display:flex;flex-wrap:wrap;gap:5px}#evlist b,#evlist span{font-size:14px;font-weight:500;padding:2px 7px;border:1px solid var(--ink);background:var(--white)}#evlist span{border-style:dashed;border-color:var(--line);background:none;color:var(--mute)}
+#guide h2 small{display:block;font:400 15px/1.5 var(--kai)}.law{margin:0;border-block:3px double var(--ink);padding:10px 0 10px 2.4em;display:grid;gap:6px;font:400 16px/1.5 var(--kai);list-style:cjk-ideographic}.law b{font-weight:700}.sum{font:700 17px/1.55 var(--kai)}
 .how{list-style:none;margin:0;padding:0;display:grid;gap:14px;counter-reset:n}
 .how li{display:grid;grid-template-columns:112px 1fr;gap:12px;align-items:start}.how .pic{border:1.5px solid var(--ink)}.how .pic.short svg{aspect-ratio:1/1}
 .how p{font-size:15px}.how b{display:block;font:700 18px/1.35 var(--kai)}

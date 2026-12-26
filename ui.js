@@ -44,9 +44,8 @@
     show('intro');
   }
   // 遊戲說明：第一次按開始時先看一次，之後從首頁隨時可看
-  let after = null; const guide = then => { after = then; if (!$('g0').innerHTML) { const st = Array.from({ length: 15 }, () => ({})); $('g0').innerHTML = Art.draw({ type: 'yard', q: 5 }); $('g1').innerHTML = Art.draw({ type: 'hall', pos: 3, known: Array(15).fill(null), state: 0, st }); $('g2').innerHTML = Art.draw({ type: 'stall' }).replace('id="pb"', '').replace('id="pt"', ''); $('g3').innerHTML = Art.draw({ type: 'flag', p: .8 }); } show('guide'); };
-  $('ready').onclick = () => { store.set('goshhelp', '1'); after(); }; $('help').onclick = () => guide(() => show('intro'));
-  const first = go => store.get('goshhelp') === '1' || rec.n ? go() : guide(go);
+  let after = null; const guide = then => { after = then; if (!$('g0').innerHTML) { const st = Array.from({ length: 15 }, () => ({})); $('g0').innerHTML = Art.draw({ type: 'yard', q: 5 }); $('g1').innerHTML = Art.draw({ type: 'hall', pos: 3, known: Array(15).fill(null), state: 0, st }); $('g2').innerHTML = Art.draw({ type: 'stall' }).replace('id="pb"', '').replace('id="pt"', ''); $('g3').innerHTML = Art.draw({ type: 'flag', p: .8 }); } $('law1').hidden = false; $('law2').hidden = true; show('guide'); };
+  $('ready').onclick = () => { store.set('goshhelp', '2'); after(); }; $('gn').onclick = () => { $('law1').hidden = true; $('law2').hidden = false; scrollTo(0, 0); }; $('help').onclick = () => guide(() => show('intro'));
   // tape 記下每個選擇和中間走了幾步。每日一屎隨時存檔，重新整理就照帶子重播，接著玩
   let tape = []; const tick = () => { const l = W.me.loud ? 1 : 0, e = tape[tape.length - 1]; if (Array.isArray(e) && e[1] === l) e[0]++; else tape.push([1, l]); W.step(); };
   const replay = t => { for (const e of t) if (Array.isArray(e)) for (let i = 0; i < e[0]; i++) { W.me.loud = !!e[1]; W.step(); } else { const x = G.next(e < 0 ? undefined : e); if (x.done) throw 0; Q = x.value; } tape = t; acc = 0; shown = 0; held = false; born = performance.now(); ui(); };
@@ -126,7 +125,7 @@
     const w = W, m = w.me, t = w.t, u = Math.max(0, (t - m.urge) / (m.limit - m.urge)), s = w.scene || { type: 'barrack' }, l = w.lim ? w.lim - 1 - t : null, did = w.g.stool;
     if (s.type === 'yard') s.q = s.q ?? w.queue.length;
     $('clock').textContent = hm(t); const nx = (W.sched || Day.SCHED)[Day.seg(t) + 1];
-    $('place').innerHTML = (w.place || '') + (l == null ? (nx ? `<b>${hm(nx[0])} ${nx[1]}</b>` : '') : `<b class="${l < 3 ? 'warn' : ''}">${l > 0 ? `剩 ${Math.floor(l)} 分鐘` : '哨音已響！'}</b>`);
+    $('place').innerHTML = (w.place || '') + (l == null ? (nx && !(w.t < w.g.trip) ? `<b>${hm(nx[0])} ${nx[1]}</b>` : '') : `<b class="${l < 3 ? 'warn' : ''}">${l > 0 ? `剩 ${Math.floor(l)} 分鐘` : '哨音已響！'}</b>`);
     if (l != null && l <= 0) { if (!rang) { rang = true; Snd.play('whistle'); } } else rang = false;
     $('tp').innerHTML = `衛生紙<b class="${w.g.paper < 2 ? 'warn' : ''}">${w.g.paper} 張</b>`;
     $('bar').style.width = (did ? 0 : Math.min(1, u) * 100) + '%'; $('bar').className = u >= .7 ? 'hot' : '';
@@ -167,7 +166,7 @@
     acc += dt * q.speed; while (acc >= Day.DT && W.t < q.to && !(q.until && q.until())) { acc -= Day.DT; tick(); }
     shown += dt; if (W.t >= q.to || q.until && q.until()) { draw(); if (live(q) && (!auto || shown < 1.2 + (q.title + q.text + (q.joke || '')).length * .05)) { acc = 0; return; } feed(); return; } draw();
   }
-  $('start').onclick = () => first(() => { if (view === 'daily') { if (C.daily !== today() || daily()) return intro(); begin('daily'); } else { C.item = $('item').value; begin('free'); } }); $('item').onchange = () => store.set('goshitem', $('item').value); $('daily').onclick = () => intro('daily'); $('retry').onclick = () => begin('retry'); $('redeal').onclick = $('again').onclick = () => intro('free');
+  $('start').onclick = () => { if (view === 'daily') { if (C.daily !== today() || daily()) return intro(); begin('daily'); } else { C.item = $('item').value; begin('free'); } }; $('item').onchange = () => store.set('goshitem', $('item').value); $('daily').onclick = () => intro('daily'); $('retry').onclick = () => begin('retry'); $('redeal').onclick = $('again').onclick = () => intro('free');
   $('share').onclick = () => { if (card instanceof Blob) Share.send(card, cardMsg); };
-  intro(); requestAnimationFrame(loop); /*T*/
+  intro(); if (store.get('goshhelp') !== '2') guide(() => show('intro')); requestAnimationFrame(loop); /*T*/
 }
