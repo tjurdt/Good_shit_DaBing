@@ -25,6 +25,7 @@
     <details><summary>自己加軍歌來接龍</summary>
       <p class="dim">一行一句，每首至少四句。不同首中間空一行。班長會抽問下一句。只存在這支手機裡。</p>
       <textarea id="lyr" rows="6" aria-label="軍歌歌詞，一行一句，不同首中間空一行"></textarea><p class="dim" id="lyn"></p></details>
+    <button id="reset">重新入伍<small>重置遊戲，全部歸零</small></button>
   </div>
 </section>
 
@@ -70,12 +71,18 @@
     <div class="two"><button class="go" id="again">再來一天</button><button id="share">存成圖片</button></div>
     <button id="retry">同一天重來</button>
     <div id="parts"></div><dl class="st" id="ost"></dl><p id="gb"></p>
-    <h2>大兵日記</h2><ol id="log"></ol>
+    <h2>大兵日記</h2><div id="page"><p></p><b></b></div>
+    <h2>今天的行程</h2><ol id="log"></ol>
   </div>
 </section>
 
 <dialog id="pop" aria-labelledby="pn"><button id="px" aria-label="關閉">✕</button>
   <div class="pic" id="pp"></div><div class="p"><small id="pg"></small><h2 id="pn"></h2><p id="pt1"></p><p class="dim" id="pt2"></p></div></dialog>
+
+<dialog id="zero" aria-labelledby="zt"><div class="p"><h2 id="zt">重新入伍申請書</h2>
+  <p id="zn"></p><p>核准後全部歸零，<b class="warn">救不回來</b>。你會忘記一切，包括那些你本來就想忘記的。</p>
+  <p class="dim">留著的：你貼的軍歌歌詞、聲音和自動跳轉設定。每日一屎玩過就是玩過，今天不能再來一次。</p>
+  <button id="zy">重新入伍，全部歸零</button><button class="go" id="zx" autofocus>算了，捨不得</button></div></dialog>
 
 </main>
 <script src="day.js"></script><script src="jokes.js"></script><script src="art.js"></script><script src="sound.js"></script><script src="share.js"></script><script src="ui.js"></script>

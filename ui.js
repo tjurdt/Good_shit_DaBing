@@ -54,6 +54,10 @@
     $('pt1').innerHTML = (d ? d[1] + '。' : '') + (x && x.t && k === 'e' ? '<b>' + x.t + '</b> ' + (x.x || '') : ''); $('pt2').textContent = x ? (k === 'n' && x.t ? '那時候：' + x.t : '') : '這是以前拿到的，當時沒有留下照片。再遇到一次就會補上。'; $('pop').showModal(); };
   $('patches').onclick = $('evlist').onclick = e => { const b = e.target.closest('button'); if (b) b.dataset.n ? peek('n', b.dataset.n) : peek('e', b.dataset.e); };
   $('px').onclick = () => $('pop').close(); $('pop').onclick = e => { if (e.target === $('pop')) $('pop').close(); };
+  // 重置：成績和收集歸零。歌詞、聲音設定留著；goshday、goshrun 也留著，免得靠重置重玩每日一屎
+  $('reset').onclick = () => { $('zn').textContent = `目前：${RANK[rankOf(rec.xp)][1]}，戰功 ${rec.xp} 點，綽號 ${rec.nick.length} 個，事件 ${rec.ev.length} 件，過了 ${rec.n} 天。`; $('zero').showModal(); };
+  $('zx').onclick = () => $('zero').close(); $('zero').onclick = e => { if (e.target === $('zero')) $('zero').close(); };
+  $('zy').onclick = () => { try { for (const k of ['gosh2', 'goshpic', 'goshitem', 'goshhelp']) localStorage.removeItem(k); } catch (e) {} location.reload(); };
   // 遊戲說明：第一次按開始時先看一次，之後從首頁隨時可看
   let after = null; const guide = then => { after = then; if (!$('g0').innerHTML) { const st = Array.from({ length: 15 }, () => ({})); $('g0').innerHTML = Art.draw({ type: 'yard', q: 5 }); $('g1').innerHTML = Art.draw({ type: 'hall', pos: 3, known: Array(15).fill(null), state: 0, st }); $('g2').innerHTML = Art.draw({ type: 'stall' }).replace('id="pb"', '').replace('id="pt"', ''); $('g3').innerHTML = Art.draw({ type: 'flag', p: .8 }); } $('law1').hidden = false; $('law2').hidden = true; show('guide'); };
   $('ready').onclick = () => { store.set('goshhelp', '2'); after(); }; $('gn').onclick = () => { $('law1').hidden = true; $('law2').hidden = false; scrollTo(0, 0); }; $('help').onclick = () => guide(() => show('intro'));
@@ -100,7 +104,7 @@
       if (live(q)) { const b = document.createElement('button'); b.className = 'go w'; b.textContent = '繼續'; b.onclick = () => { if (Q !== q || performance.now() - born < 200) return; while (W.t < q.to) tick(); feed(); }; act.prepend(b); }
       if (q.doors) plan(q);
     }
-    $('pic').classList.toggle('short', !!q.doors);
+    $('pic').classList.toggle('short', !!q.doors || q.k === 'ask' && o.length > 3);
     if (q.alert) { Snd.play('knock'); Snd.buzz([120, 60, 120]); }
     if (/哨音|哨子/.test(q.title)) Snd.play('whistle'); else if (/敲門|叩、叩|砰/.test(q.title)) { Snd.play('knock'); Snd.buzz([60, 80, 60]); } else if (W.scene && W.scene.type === 'sgt') Snd.buzz(60);
     draw(); spot(q); watch(q); if (q.sfx) { Snd.play(q.sfx); Snd.buzz(q.sfx === 'plop' ? 40 : [30, 30, 60]); }
@@ -171,10 +175,11 @@
     $('parts').innerHTML = (r.parts || []).map(p => `<div class="pt"><span>${p[0]}</span><div><i style="width:${p[1] / p[2] * 100}%"></i></div><span>${p[1]}/${p[2]}</span></div>`).join('') + (r.bonus ? `<p><b>加分 +${r.bonus}</b>：用到你喜歡的${r.fav}馬桶。</p>` : '');
     $('ost').innerHTML = ok ? [['形狀', s.shape], ['顏色', s.col], ['量', `約 ${s.g} 公克`], ['擦了', g.used + ' 張']].map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('') : '';
     const uq = a => [...new Set(a)]; $('gb').innerHTML = [g.bad.length ? '<b>今天的意外：</b>' + uq(g.bad.map(x => x[0])).join('、') + '。' : '', g.good.length ? '<b>今天的好事：</b>' + uq(g.good).join('、') + '。' : ''].filter(Boolean).join('<br>');
-    $('log').innerHTML = g.log.map(x => `<li><time>${hm(x[0])}</time><span>${x[1]}</span></li>`).join('');
+    const top = Day.high(g, 4), pg = g.page; $('page').hidden = !pg; if (pg) { $('page').firstElementChild.textContent = pg.text; $('page').lastElementChild.textContent = '輔導長：' + pg.re; }
+    $('log').innerHTML = g.log.map(x => `<li class="${top.includes(x) ? 'hot' : ''}"><time>${hm(x[0])}</time><span>${x[1]}</span></li>`).join('');
     // 先把圖畫好：iPhone 的分享選單必須在點下去的當下馬上打開
     const day = C.daily ? `每日一屎 ${dayName(C.daily)}` : `${C.co}連${Day.say(C.no)}　${C.plan}`; cardMsg = `${day}：${title}，${r.total} 分，綽號「${nk[0]}」。\nhttps://tjurdt.github.io/Good_shit_DaBing/`;
-    const job = card = Share.render({ svg, title, day, lead, nick: nk[0], desc: nk[1], total: r.total, stamp, stool: ok ? `${s.shape}，約 ${s.g} 公克` : '' }).catch(() => null);
+    const job = card = Share.render({ svg, title, day, lead, nick: nk[0], desc: nk[1], total: r.total, stamp, stool: ok ? `${s.shape}，約 ${s.g} 公克` : '', top: top.map(x => [hm(x[0]), x[1].replace(/。$/, '')]), page: pg ? pg.text : '', re: pg ? '輔導長：' + pg.re : '' }).catch(() => null);
     $('share').disabled = true; $('share').textContent = '圖片準備中'; job.then(b => { if (card !== job) return; card = b; $('share').disabled = !b; $('share').textContent = b ? (matchMedia('(pointer:coarse)').matches ? '分享成績' : '存成圖片') : '這台不能存圖'; });
     $('retry').hidden = mode === 'daily'; show('over');
   }
