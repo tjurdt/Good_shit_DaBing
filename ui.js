@@ -22,11 +22,6 @@
   const today = () => new Date(Date.now() + 288e5).toISOString().slice(0, 10), dayName = d => `${+d.slice(5, 7)}/${+d.slice(8)}`;
   const daily = () => { const x = json('goshday'); return x && x.d === today() ? x : null; };
 
-  // ───── 軍歌歌詞：空行分首 ─────
-  const songs = () => $('lyr').value.split(/\n\s*\n/).map(s => [...new Set(s.split('\n').map(x => x.trim().slice(0, 40)).filter(Boolean))].slice(0, 80)).filter(s => s.length);
-  const lyn = () => { const s = songs(), ok = s.filter(x => x.length > 3).length; $('lyn').textContent = ok ? `已存 ${ok} 首，遊戲裡會考。` : s.length ? '每首至少要四句。' : ''; };
-  $('lyr').value = store.get('goshlyr') || ''; lyn(); $('lyr').oninput = () => { lyn(); store.set('goshlyr', $('lyr').value); };
-
   // 首頁有兩面：今天的每日一屎（還沒玩時）、自由練習
   let view = ''; const saved = () => { const x = json('goshrun'); return x && x.d === today() && !daily() ? x.t : null; };
   function intro(v) {
@@ -40,9 +35,9 @@
     const run = view === 'daily' && saved(); $('start').innerHTML = view === 'daily' ? `每日一屎 ${dayName(today())}<small>${run ? '接著玩剛剛那一天' : '今天只能玩一次，算戰功'}</small>` : '部隊起床！<small>自由練習，不算戰功</small>';
     $('redeal').textContent = view === 'daily' ? '自由練習' : '換一天'; $('daily').hidden = view === 'daily'; $('daily').disabled = !!d; $('daily').textContent = d ? `今天的每日一屎：${d.total} 分，明天再來` : `回到每日一屎 ${dayName(today())}`;
     $('rec').textContent = rec.n ? `已過 ${rec.n} 天，平均滿意度 ${Math.round(rec.sum / rec.n)}，最高 ${rec.best}。` : ''; $('rec').hidden = !rec.n;
-    const got = Day.NICK.filter(n => rec.nick.includes(n[0])).length; $('nicks').firstElementChild.textContent = `綽號臂章 ${got}／${Day.NICK.length}${rec.gn.length ? `，金色 ${rec.gn.length}` : ''}`;
+    const got = Day.NICK.filter(n => rec.nick.includes(n[0])).length; $('nt').textContent = `綽號臂章 ${got}／${Day.NICK.length}${rec.gn.length ? `，金色 ${rec.gn.length}` : ''}`; $('bn').lastElementChild.textContent = `${got}／${Day.NICK.length}`;
     $('patches').innerHTML = Day.NICK.map(n => rec.nick.includes(n[0]) ? `<li><button data-n="${n[0]}" class="${rec.gn.includes(n[0]) ? 'gold' : ''}">${n[0]}</button></li>` : `<li class="no" aria-label="還沒拿到">${'？'.repeat(n[0].length)}</li>`).join('');
-    const E = Day.EVENTS, seen = E.filter(e => rec.ev.includes(e[0])).length; $('evs').firstElementChild.textContent = `事件圖鑑 ${seen}／${E.length}${rec.ge.length ? `，金色 ${rec.ge.length}` : ''}`;
+    const E = Day.EVENTS, seen = E.filter(e => rec.ev.includes(e[0])).length; $('et').textContent = `事件圖鑑 ${seen}／${E.length}${rec.ge.length ? `，金色 ${rec.ge.length}` : ''}`; $('be').lastElementChild.textContent = `${seen}／${E.length}`;
     $('evlist').innerHTML = KEY + [...new Set(E.map(e => e[1]))].map(k => { const L = E.filter(e => e[1] === k); return `<h3>${k} ${L.filter(e => rec.ev.includes(e[0])).length}／${L.length}</h3><p>${L.map(e => rec.ev.includes(e[0]) ? `<button data-e="${e[0]}" class="${rec.ge.includes(e[0]) ? 'gold' : ''}">${e[0]}</button>` : '<span>？？？</span>').join('')}</p>`; }).join('');
     show('intro');
   }
@@ -54,17 +49,20 @@
     $('pt1').innerHTML = (d ? d[1] + '。' : '') + (x && x.t && k === 'e' ? '<b>' + x.t + '</b> ' + (x.x || '') : ''); $('pt2').textContent = x ? (k === 'n' && x.t ? '那時候：' + x.t : '') : '這是以前拿到的，當時沒有留下照片。再遇到一次就會補上。'; $('pop').showModal(); };
   $('patches').onclick = $('evlist').onclick = e => { const b = e.target.closest('button'); if (b) b.dataset.n ? peek('n', b.dataset.n) : peek('e', b.dataset.e); };
   $('px').onclick = () => $('pop').close(); $('pop').onclick = e => { if (e.target === $('pop')) $('pop').close(); };
-  // 重置：成績和收集歸零。歌詞、聲音設定留著；goshday、goshrun 也留著，免得靠重置重玩每日一屎
+  // 重置：成績和收集歸零。聲音設定留著；goshday、goshrun 也留著，免得靠重置重玩每日一屎
   $('reset').onclick = () => { $('zn').textContent = `目前：${RANK[rankOf(rec.xp)][1]}，戰功 ${rec.xp} 點，綽號 ${rec.nick.length} 個，事件 ${rec.ev.length} 件，過了 ${rec.n} 天。`; $('zero').showModal(); };
   $('zx').onclick = () => $('zero').close(); $('zero').onclick = e => { if (e.target === $('zero')) $('zero').close(); };
   $('zy').onclick = () => { try { for (const k of ['gosh2', 'goshpic', 'goshitem', 'goshhelp']) localStorage.removeItem(k); } catch (e) {} location.reload(); };
+  // 首頁三顆圖示：綽號、事件、重置。點視窗外面或叉叉關閉
+  $('bn').onclick = () => $('nicks').showModal(); $('be').onclick = () => $('evs').showModal();
+  for (const k of ['nicks', 'evs']) { $(k).querySelector('.x').onclick = () => $(k).close(); $(k).addEventListener('click', e => { if (e.target === $(k)) $(k).close(); }); }
   // 遊戲說明：第一次按開始時先看一次，之後從首頁隨時可看
   let after = null; const guide = then => { after = then; if (!$('g0').innerHTML) { const st = Array.from({ length: 15 }, () => ({})); $('g0').innerHTML = Art.draw({ type: 'yard', q: 5 }); $('g1').innerHTML = Art.draw({ type: 'hall', pos: 3, known: Array(15).fill(null), state: 0, st }); $('g2').innerHTML = Art.draw({ type: 'stall' }).replace('id="pb"', '').replace('id="pt"', ''); $('g3').innerHTML = Art.draw({ type: 'flag', p: .8 }); } $('law1').hidden = false; $('law2').hidden = true; show('guide'); };
   $('ready').onclick = () => { store.set('goshhelp', '2'); after(); }; $('gn').onclick = () => { $('law1').hidden = true; $('law2').hidden = false; scrollTo(0, 0); }; $('help').onclick = () => guide(() => show('intro'));
   // tape 記下每個選擇和中間走了幾步。每日一屎隨時存檔，重新整理就照帶子重播，接著玩
   let tape = []; const tick = () => { const l = W.me.loud ? 1 : 0, e = tape[tape.length - 1]; if (Array.isArray(e) && e[1] === l) e[0]++; else tape.push([1, l]); W.step(); };
   const replay = t => { for (const e of t) if (Array.isArray(e)) for (let i = 0; i < e[0]; i++) { W.me.loud = !!e[1]; W.step(); } else { const x = G.next(e < 0 ? undefined : e); if (x.done) throw 0; Q = x.value; watch(Q); } tape = t; acc = 0; shown = 0; held = false; born = performance.now(); ui(); };
-  function begin(m) { mode = m; C.job ??= Day.mission(C); C.lyrics = C.daily ? [] : songs(); W = new Day.World(C); G = Day.day(C, W); sig = null; level = 0; rang = false; fresh = []; gilt = []; snaps = {}; tape = []; show('game'); const t = m === 'daily' && saved(); if (t) try { return replay(t); } catch (e) { W = new Day.World(C); G = Day.day(C, W); tape = []; snaps = {}; } feed(); }
+  function begin(m) { mode = m; C.job ??= Day.mission(C); W = new Day.World(C); G = Day.day(C, W); sig = null; level = 0; rang = false; fresh = []; gilt = []; snaps = {}; tape = []; show('game'); const t = m === 'daily' && saved(); if (t) try { return replay(t); } catch (e) { W = new Day.World(C); G = Day.day(C, W); tape = []; snaps = {}; } feed(); }
 
   // 事件圖鑑：看畫面標題認事件
   let fresh = [], gilt = [], snaps = {};
@@ -90,14 +88,14 @@
     const o = q.k === 'ask' ? q.opts : q.btns || [], me = W.me, act = $('act');
     const jk = Jokes.line(q, W.place, (W.t - me.urge) / (me.limit - me.urge)); q.joke = jk;
     $('game').classList.toggle('still', !!q.still); $('set').hidden = !!(q.still || q.clench);
-    $('msg').innerHTML = (q.alert ? `<div class="alert">通報：${q.alert}</div>` : '') + (q.stool ? `<b class="t">今日成果：${q.stool.shape}，${q.stool.size}</b><dl class="st">${[['顏色', q.stool.col], ['量', `約 ${q.stool.g} 公克`], ['質地', q.stool.feel], ['形狀', `${q.stool.shape}（第 ${q.stool.k} 型）`]].map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>`
+    $('msg').innerHTML = (q.alert ? `<div class="alert">通報：${q.alert}</div>` : '') + (q.stool ? `<b class="t">${q.stool.half ? '上半場' : '今日'}成果：${q.stool.shape}，${q.stool.size}</b><dl class="st">${[['顏色', q.stool.col], ['量', `約 ${q.stool.g} 公克`], ['質地', q.stool.feel], ['形狀', `${q.stool.shape}（第 ${q.stool.k} 型）`]].map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>`
       : `<b class="t">${q.title}</b>${q.text || ''}${jk ? `<p class="jk">${jk}</p>` : ''}`);
     $('strip').innerHTML = $('goban').innerHTML = ''; $('pic').hidden = !!q.board; if (q.board) board(q);
     if (q.still) { act.className = ''; act.innerHTML = '<div class="hush">立正！不要碰螢幕</div>'; }
     else if (q.clench) clench(q, act);
     else if (q.push) { if (!pushing) press(act); }
     else {
-      const quiz = /精神答數|槍號！|——」/.test(q.title), grid = q.doors || /多拿|再加/.test(q.title), solo = o.length === 1 && q.k === 'ask';
+      const quiz = /精神答數|槍號！/.test(q.title), grid = q.doors || /多拿|再加/.test(q.title), solo = o.length === 1 && q.k === 'ask';
       act.className = grid ? 'g2' : solo || q.k === 'run' ? '' : 'li';
       act.innerHTML = o.map((z, i) => { const h = quiz ? z[1] : Jokes.hint(z, q); return `<button class="${solo ? 'go' : ''} ${o.length % 2 && i === o.length - 1 ? 'w' : ''}">${act.className === 'li' ? `<i aria-hidden="true">${CN[i]}、</i>` : ''}<span>${z[0]}</span>${h ? `<small>${h}</small>` : ''}</button>`; }).join('');
       [...act.children].forEach((b, i) => b.onclick = () => pickOpt(q, i));
@@ -163,11 +161,11 @@
     const done = ok && C.job[1](g), was = rankOf(rec.xp), won = mode === 'daily' ? r.total + (done ? 20 : 0) : 0;
     if (real) {
       rec.xp += won; rec.n++; rec.sum += r.total; rec.best = Math.max(rec.best, r.total); if (nw) rec.nick.push(nk[0]); if (up) rec.gn.push(nk[0]);
-      if (nw || up || !pics.n[nk[0]]) { pics.n[nk[0]] = snaps[nk[0]] || { s: ok ? { poop: s, wild: g.wild ? 1 : 0 } : { type: g.end === 'pants' ? 'sgt' : 'barrack' }, t: '', d: today() }; keepPic(); }
+      if (nw || up || !pics.n[nk[0]]) { pics.n[nk[0]] = snaps[nk[0]] || { s: ok ? { poop: s, wild: g.wild ? 1 : 0 } : { type: g.end === 'pants' ? 'oops' : 'barrack' }, t: '', d: today() }; keepPic(); }
       if (mode === 'daily') { store.set('goshday', JSON.stringify({ d: C.daily, total: r.total, nick: nk[0] })); store.set('goshrun', ''); } else rec.days = g.end === 'gone' || g.end === 'none' ? Math.min(10, C.days + 1) : 1;
       if (mode === 'free') rec.debt = g.debt ? 1 : 0; if (g.graf) { const z = { '寫「都是」': '都是', '畫一坨': '（一坨）', '簽上自己的號碼': idOf(C) + ' 到此一拉' }[g.graf]; if (z) rec.gr = z; } store.set('gosh2', JSON.stringify(rec));
     }
-    const svg = ok ? Art.poop(s, g.wild) : Art.draw(g.end === 'pants' ? { type: 'sgt' } : { type: 'barrack' }), title = ok && r.total >= 74 ? '榮譽假單' : '檢討報告', stamp = ok ? gr[2] : '退回';
+    const svg = ok ? Art.poop(s, g.wild) : Art.draw(g.end === 'pants' ? { type: 'oops' } : { type: 'barrack' }), title = ok && r.total >= 74 ? '榮譽假單' : '檢討報告', stamp = ok ? gr[2] : '退回';
     $('opic').innerHTML = svg; $('ct').textContent = title; $('nk').textContent = `「${nk[0]}」`; const lead = Day.lead(g); $('lead').textContent = lead; $('newev').innerHTML = fresh.length ? `<b>新解鎖的事件${mode === 'daily' ? '（金色）' : '（灰色）'}：</b>${fresh.join('、')}。` : ''; if (gilt.length) $('newev').innerHTML += `${fresh.length ? '<br>' : ''}<b>灰色變金色：</b>${gilt.join('、')}。`; $('nd').textContent = nk[1] + '。'; $('tot').firstElementChild.textContent = r.total; $('stamp').textContent = stamp;
     $('ed').textContent = (ok ? gr[1] : { gone: '屎意消失以後，一直到熄燈都沒有再回來。', pants: '來不及了，拉在褲子上。', none: '熄燈了，一整天都沒拉到。' }[g.end]) + (nw ? `　拿到${up ? '金色' : ''}新綽號！` : up ? '　這個綽號變成金色了！' : '') + (real ? '' : '（重來不計入紀錄）');
     const now = rankOf(rec.xp), gift = ITEMS.find(x => x[2] && rankOf(x[2]) > was && rankOf(x[2]) <= now); $('job').innerHTML = `附帶任務「${C.job[0]}」：${done ? '完成' : '沒完成'}。` + (mode === 'daily' ? `戰功 +${won}。` : '練習不算戰功。') + (now > was ? `<br><b>升官！現在是${RANK[now][1]}。</b>${gift ? `口袋多了：${gift[1]}。` : ''}` : '') + (real && mode === 'free' && g.debt ? '<br>廁所的事還沒完，明天見。' : '');

@@ -4,6 +4,6 @@
   "private": true,
   "description": "步兵連大便強：成為全連最會拉屎的大兵",
   "scripts": {
-    "test": "node --check ui.js && node --check share.js && node --check sound.js && node test/art.js && node test/loops.js && node test/hints.js && node test/balance.js"
+    "test": "node --check ui.js && node --check share.js && node --check sound.js && node test/art.js && node test/loops.js && node test/flow.js && node test/hints.js && node test/balance.js"
   }
 }

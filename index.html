@@ -20,12 +20,7 @@
     <button id="daily"></button>
     <div class="two"><button id="redeal"></button><button id="help">遊戲說明</button></div>
     <div id="rank"></div><p class="dim" id="rec"></p>
-    <details id="nicks"><summary></summary><ul id="patches"></ul></details>
-    <details id="evs"><summary></summary><div id="evlist"></div></details>
-    <details><summary>自己加軍歌來接龍</summary>
-      <p class="dim">一行一句，每首至少四句。不同首中間空一行。班長會抽問下一句。只存在這支手機裡。</p>
-      <textarea id="lyr" rows="6" aria-label="軍歌歌詞，一行一句，不同首中間空一行"></textarea><p class="dim" id="lyn"></p></details>
-    <button id="reset">重新入伍<small>重置遊戲，全部歸零</small></button>
+    <div class="icons"><button id="bn"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 4h22v15q-3 7-11 10Q8 26 5 19z"/><path d="M16 9l2 4 4 .5-3 3 1 4.500-4-2-4 2 1-4.500-3-3 4-.5z"/></svg><span>綽號</span><small></small></button><button id="be"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 7Q10 3 3 5v21q7-2 13 2 6-4 13-2V5q-7-2-13 2zM16 7v21M7 11h5M7 16h5M20 11h5M20 16h5"/></svg><span>事件</span><small></small></button><button id="reset"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M26 11A11 11 0 1 0 27 18M27 4v8h-8"/></svg><span>重置</span><small>全部歸零</small></button></div>
   </div>
 </section>
 
@@ -76,12 +71,15 @@
   </div>
 </section>
 
+<dialog id="nicks" class="list" aria-labelledby="nt"><button class="x" aria-label="關閉">✕</button><div class="p"><h2 id="nt"></h2><ul id="patches"></ul></div></dialog>
+<dialog id="evs" class="list" aria-labelledby="et"><button class="x" aria-label="關閉">✕</button><div class="p"><h2 id="et"></h2><div id="evlist"></div></div></dialog>
+
 <dialog id="pop" aria-labelledby="pn"><button id="px" aria-label="關閉">✕</button>
   <div class="pic" id="pp"></div><div class="p"><small id="pg"></small><h2 id="pn"></h2><p id="pt1"></p><p class="dim" id="pt2"></p></div></dialog>
 
 <dialog id="zero" aria-labelledby="zt"><div class="p"><h2 id="zt">重新入伍申請書</h2>
   <p id="zn"></p><p>核准後全部歸零，<b class="warn">救不回來</b>。你會忘記一切，包括那些你本來就想忘記的。</p>
-  <p class="dim">留著的：你貼的軍歌歌詞、聲音和自動跳轉設定。每日一屎玩過就是玩過，今天不能再來一次。</p>
+  <p class="dim">留著的：聲音和自動跳轉設定。每日一屎玩過就是玩過，今天不能再來一次。</p>
   <button id="zy">重新入伍，全部歸零</button><button class="go" id="zx" autofocus>算了，捨不得</button></div></dialog>
 
 </main>
