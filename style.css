@@ -1,0 +1,82 @@
+/* 軍中公文風：米黃紙、黑字、表格線。紅色只留給官章、警告和「開始」。 */
+:root{color-scheme:light;--ink:#23241c;--paper:#efe6cb;--white:#fbf8ec;--red:#a93125;--mute:#5c573f;--line:#8d866a;--kai:"LXGW WenKai TC","BiauKai","DFKai-SB","標楷體",serif}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:#b9b38f;color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC",sans-serif;overflow-x:clip}
+main{max-width:480px;min-height:100vh;margin:auto;padding-bottom:24px;background:var(--paper)}
+.p{padding:12px 16px 0;display:grid;gap:12px}
+h1{font:700 clamp(34px,10.5vw,46px)/1.15 var(--kai);margin:0;text-align:center}
+h2{font:700 22px/1.3 var(--kai);margin:8px 0 0}
+p{margin:0}.dim{color:var(--mute);font-size:14px}.warn{color:var(--red)}
+[hidden]{display:none!important}
+button{font:700 17px/1.35 "Noto Sans TC","PingFang TC",sans-serif;min-height:48px;padding:7px 12px;border:1.5px solid var(--ink);border-radius:0;background:var(--white);color:inherit;cursor:pointer;touch-action:manipulation}
+button:active{background:#d8cfae}
+button small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+button.go{background:var(--ink);color:var(--white)}button.go small{color:#d8cfae}
+#start{background:var(--red);border-color:var(--red);font:700 24px/1.3 var(--kai);min-height:58px}
+:focus-visible{outline:3px solid #34507a;outline-offset:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pic{overflow:hidden;background:var(--ink);border-block:1.5px solid var(--ink)}
+.pic svg{display:block;width:100%;height:auto}
+.pic.short svg{aspect-ratio:360/196}
+
+/* 開場：公文 */
+.doc{margin:0;border-block:3px double var(--ink);padding:8px 0;font:400 17px/1.6 var(--kai);display:grid;grid-template-columns:auto 1fr;gap:2px 6px}
+.doc dt{font-weight:700}.doc dd{margin:0}.doc ol{margin:0;padding:0;list-style:none}.doc li{display:grid;grid-template-columns:2em 1fr}
+details{border-top:1px solid var(--line)}
+summary{cursor:pointer;font-weight:700;min-height:44px;padding-top:9px}
+textarea{width:100%;font:16px/1.5 "Noto Sans TC",sans-serif;padding:10px;border:1.5px solid var(--ink);border-radius:0;background:var(--white);color:inherit}
+#patches{list-style:none;margin:0;padding:4px 0 8px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#patches li{border:1.5px solid var(--ink);background:#5f6e45;color:var(--white);font:700 16px/1.25 var(--kai);min-height:44px;display:grid;place-items:center;text-align:center;padding:4px}
+#patches li.no{background:none;border:1.5px dashed var(--line);color:var(--mute)}
+
+/* 遊戲 */
+#hud{display:grid;grid-template-columns:auto 1fr auto;column-gap:12px;align-items:end;padding:8px 16px}
+#clock{font-size:34px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+#place{font-size:13px;line-height:1.3}#place b{display:block;font-size:15px}
+#tp{font-size:13px;text-align:right;line-height:1.3}#tp b{display:block;font-size:18px}
+.tr{grid-column:1/-1;height:16px;border:1.5px solid var(--ink);background:linear-gradient(90deg,#0000 calc(100% - 1px),var(--line) 0) 0/10% 100% var(--white);margin-top:7px}
+.tr i{display:block;height:100%;width:0;background:#8a5a33}.tr i.hot{background:var(--red)}
+#ut{grid-column:1/-1;font-size:13px;display:flex;justify-content:space-between}
+#msg{min-height:84px}#msg b.t{display:block;font:700 23px/1.35 var(--kai);margin-bottom:2px}
+#msg .jk{color:var(--mute);font-family:var(--kai);margin-top:3px}
+/* 選項像公文的條列：一、二、三 */
+#act{display:grid;gap:7px}#act.g2{grid-template-columns:1fr 1fr}#act.g2 .w{grid-column:1/-1}
+#act.li button{text-align:left;display:grid;grid-template-columns:2em 1fr;align-items:center}
+#act.li button i{font:700 18px/1 var(--kai);font-style:normal;color:var(--red);grid-row:1/3}
+#act.li button small{grid-column:2}
+/* 廁所平面圖 */
+#strip:not(:empty){display:grid;grid-template-columns:repeat(8,1fr)}
+#strip button{min-height:46px;padding:0;font-size:15px;border-width:1.5px;margin-right:-1.5px}
+#strip button.up{border-bottom-style:dashed}#strip button.dn{border-top-style:dashed}
+#strip small{font-size:12px;white-space:nowrap;line-height:1.1;color:inherit}
+#strip .off{color:var(--red)}#strip .ok{background:#cdd3ad}
+#strip .cur{background:var(--ink);color:var(--white);opacity:1}
+#strip p{grid-column:1/-1;font:400 13px/20px var(--kai);text-align:center;color:var(--mute);letter-spacing:1em;text-indent:1em}
+.set{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.set button{min-height:44px;border:0;border-top:1px solid var(--line);background:none;font-size:13px;font-weight:500;color:var(--mute)}
+/* 立正：不准碰螢幕 */
+.still #msg{text-align:center}.still #msg b.t{font-size:28px}.still #msg{min-height:110px}
+.hush{border:3px double var(--red);color:var(--red);font:700 24px/1.4 var(--kai);padding:14px;text-align:center}
+#act .hold{min-height:112px;font:700 28px/1.3 var(--kai);background:var(--red);border-color:var(--red);color:var(--white);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#act .hold small{color:var(--paper)}#act .hold.on{background:var(--ink);border-color:var(--ink)}
+@keyframes dash{0%{transform:translate(70px,0)}30%{transform:translate(30px,-8px)}60%{transform:translate(12px,5px)}100%{transform:none}}
+.dash{animation:dash .45s ease-out infinite}
+
+/* 結算：假單 */
+.cert{position:relative;border:3px double var(--ink);background:var(--white);padding:12px 14px;overflow:hidden}
+.cert #ct{font:700 24px/1.3 var(--kai);text-align:center;letter-spacing:.3em;text-indent:.3em;border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:8px}
+.cert small{font-size:14px;color:var(--mute)}
+#nk{display:block;font:700 40px/1.2 var(--kai)}
+#tot{display:flex;align-items:baseline;gap:8px;margin-top:6px}#tot b{font-size:56px;line-height:1;font-weight:900}#tot span{font-size:14px;color:var(--mute)}
+#stamp{position:absolute;right:14px;bottom:14px;border:4px solid var(--red);color:var(--red);font:700 34px/1.1 var(--kai);padding:6px 10px;transform:rotate(-9deg);mix-blend-mode:multiply}
+#parts{display:grid;gap:6px}
+.pt{display:grid;grid-template-columns:76px 1fr 52px;gap:10px;align-items:center;font-size:15px}
+.pt>div{height:12px;border:1.5px solid var(--ink);background:var(--white)}.pt i{display:block;height:100%;background:#5f6e45}
+.pt span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.st{display:grid;grid-template-columns:repeat(2,1fr);gap:0 16px;margin:0}
+.st div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0}
+.st dt{color:var(--mute);white-space:nowrap;margin-right:8px}.st dd{margin:0;font-weight:700;text-align:right}
+#log{list-style:none;margin:0;padding:0;font:400 17px/1.5 var(--kai)}
+#log li{display:grid;grid-template-columns:58px 1fr;padding:4px 0;border-bottom:1px solid #cfc5a3}#log time{font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

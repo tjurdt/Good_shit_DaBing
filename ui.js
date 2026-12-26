@@ -1,0 +1,133 @@
+// 介面：把 Day.day() 吐出來的請求畫成畫面，再把玩家的選擇餵回去。
+{
+  const $ = i => document.getElementById(i), pad = n => String(n).padStart(2, '0'), hm = t => { t = Math.floor(t); return pad(t / 60 | 0) + ':' + pad(t % 60); };
+  const store = { get(k) { try { return localStorage[k]; } catch (e) {} }, set(k, v) { try { localStorage[k] = v; } catch (e) {} } };
+  const json = k => { try { return JSON.parse(store.get(k) || 'null'); } catch (e) { return null; } };
+  const esc = x => x.replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';'), CN = '一二三四五六七八九十';
+  $('defs').innerHTML = Art.defs;
+  let C, W, G, Q = null, last = 0, acc = 0, sig = null, born = 0, shown = 0, held = false, level = 0, rang = false;
+  let mode = 'free'; // free：一般；retry：同一天重來，不計紀錄；daily：每日一屎
+  let card = null, cardMsg = '';
+  const rec = Object.assign({ n: 0, sum: 0, best: 0, days: 2, nick: [], gr: '' }, json('gosh2'));
+  const show = k => { for (const i of ['intro', 'game', 'over']) $(i).hidden = i !== k; scrollTo(0, 0); };
+  const idOf = c => (c.co === '二' ? '52' : '53') + String(c.no).padStart(3, '0');
+
+  // ───── 每日一屎：台灣時間同一天，全部人同一組條件 ─────
+  const today = () => new Date(Date.now() + 288e5).toISOString().slice(0, 10), dayName = d => `${+d.slice(5, 7)}/${+d.slice(8)}`;
+  const daily = () => { const x = json('goshday'); return x && x.d === today() ? x : null; };
+
+  // ───── 軍歌歌詞：空行分首 ─────
+  const songs = () => $('lyr').value.split(/\n\s*\n/).map(s => [...new Set(s.split('\n').map(x => x.trim().slice(0, 40)).filter(Boolean))].slice(0, 80)).filter(s => s.length);
+  const lyn = () => { const s = songs(), ok = s.filter(x => x.length > 3).length; $('lyn').textContent = ok ? `已存 ${ok} 首，遊戲裡會考。` : s.length ? '每首至少要四句。' : ''; };
+  $('lyr').value = store.get('goshlyr') || ''; lyn(); $('lyr').oninput = () => { lyn(); store.set('goshlyr', $('lyr').value); };
+
+  function intro() {
+    C = Day.deal(1 + (Math.random() * 1e9 | 0)); C.days = rec.days || 2; Art.setOwn(rec.gr || ''); $('cover').innerHTML = Art.card(idOf(C));
+    const items = [`${C.days < 2 ? '台端昨天才拉過' : `台端已 ${C.days} 天沒大`}，研判為${C.kind}，${C.note}。`, `隨身衛生紙 ${C.paper} 張，用完不補。`, `今日${C.plan}${C.rain ? '，有雨' : ''}。`, '兩個連 200 人共用 15 個馬桶，請自行把握。'];
+    $('doc').innerHTML = `<dt>受文者：</dt><dd>${C.co}連${Day.say(C.no)}</dd><dt>主　旨：</dt><dd>今日內順利拉出來，請查照。</dd><dt>說　明：</dt><dd></dd><dd style="grid-column:1/-1"><ol>${items.map((x, i) => `<li><span>${CN[i]}、</span><span>${x}</span></li>`).join('')}</ol></dd>`;
+    const d = daily(); $('daily').innerHTML = `每日一屎 ${dayName(today())}<small>${d ? `今天 ${d.total} 分，可再練習` : '全台都是同一天'}</small>`;
+    $('rec').textContent = rec.n ? `已過 ${rec.n} 天，平均滿意度 ${Math.round(rec.sum / rec.n)}，最高 ${rec.best}。` : ''; $('rec').hidden = !rec.n;
+    const got = Day.NICK.filter(n => rec.nick.includes(n[0])).length; $('wall').firstElementChild.textContent = `綽號臂章 ${got}／${Day.NICK.length}`;
+    $('patches').innerHTML = Day.NICK.map(n => rec.nick.includes(n[0]) ? `<li>${n[0]}</li>` : `<li class="no" aria-label="還沒拿到">${'？'.repeat(n[0].length)}</li>`).join('');
+    show('intro');
+  }
+  function begin(m) { mode = m; C.lyrics = C.daily ? [] : songs(); W = new Day.World(C); G = Day.day(C, W); sig = null; level = 0; rang = false; show('game'); feed(); }
+  function beginDaily() { const d = today(); C = Day.deal(+d.replace(/-/g, '')); C.daily = d; begin(daily() ? 'retry' : 'daily'); }
+  function feed(v) {
+    if (v != null && Q) { const o = (Q.opts || Q.btns || [])[v], n = o ? o[0] : ''; if (/放個屁|不管了|用力！|蓋過去/.test(n) || Q.clench) Snd.play('fart'); else if (/穿褲子|再沖一次|提水沖/.test(n)) Snd.play('flush'); }
+    const x = G.next(v); shown = 0; held = false; if (x.done) { Q = null; end(x.value); return; } Q = x.value; acc = 0; born = performance.now(); ui();
+  }
+  const pickOpt = (q, i, wait = 250) => { if (Q === q && performance.now() - born > wait) feed(i); };
+
+  let auto = store.get('goshauto') === '1';
+  const live = q => q.k === 'run' && q.tap && !q.until && !(W.me.state === 'in' && W.scene.type === 'stall');
+  const mark = () => { $('auto').textContent = '自動跳轉：' + (auto ? '開' : '關'); $('auto').setAttribute('aria-pressed', auto); $('snd').textContent = '聲音與震動：' + (Snd.on ? '開' : '關'); $('snd').setAttribute('aria-pressed', Snd.on); }; mark();
+  $('auto').onclick = () => { auto = !auto; mark(); store.set('goshauto', auto ? '1' : '0'); };
+  $('snd').onclick = () => { Snd.toggle(); mark(); };
+
+  function ui() {
+    const q = Q, o = q.k === 'ask' ? q.opts : q.btns || [], me = W.me, act = $('act');
+    const jk = Jokes.line(q, W.place, (W.t - me.urge) / (me.limit - me.urge)); q.joke = jk;
+    $('game').classList.toggle('still', !!q.still); $('set').hidden = !!(q.still || q.clench);
+    $('msg').innerHTML = q.stool ? `<b class="t">今日成果：${q.stool.shape}，${q.stool.size}</b><dl class="st">${[['顏色', q.stool.col], ['量', `約 ${q.stool.g} 公克`], ['質地', q.stool.feel], ['形狀', `${q.stool.shape}（第 ${q.stool.k} 型）`]].map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>`
+      : `<b class="t">${q.title}</b>${q.text || ''}${jk ? `<p class="jk">${jk}</p>` : ''}`;
+    $('strip').innerHTML = '';
+    if (q.still) { act.className = ''; act.innerHTML = '<div class="hush">立正！不要碰螢幕</div>'; }
+    else if (q.clench) clench(q, act);
+    else {
+      const quiz = /精神答數|槍號！|——」/.test(q.title), grid = q.doors || /多拿|再加/.test(q.title), solo = o.length === 1 && q.k === 'ask';
+      act.className = grid ? 'g2' : solo || q.k === 'run' ? '' : 'li';
+      act.innerHTML = o.map((z, i) => { const h = quiz ? z[1] : Jokes.hint(z, q); return `<button class="${solo ? 'go' : ''} ${o.length % 2 && i === o.length - 1 ? 'w' : ''}">${act.className === 'li' ? `<i aria-hidden="true">${CN[i]}、</i>` : ''}<span>${z[0]}</span>${h ? `<small>${h}</small>` : ''}</button>`; }).join('');
+      [...act.children].forEach((b, i) => b.onclick = () => pickOpt(q, i));
+      if (live(q)) { const b = document.createElement('button'); b.className = 'go w'; b.textContent = '繼續'; b.onclick = () => { if (Q !== q || performance.now() - born < 200) return; while (W.t < q.to) W.step(); feed(); }; act.prepend(b); }
+      if (q.doors) plan(q);
+    }
+    $('pic').classList.toggle('short', !!q.doors);
+    if (/哨音|哨子/.test(q.title)) Snd.play('whistle'); else if (/敲門|叩、叩|砰/.test(q.title)) { Snd.play('knock'); Snd.buzz([60, 80, 60]); } else if (W.scene && W.scene.type === 'sgt') Snd.buzz(60);
+    draw();
+  }
+  // 廁所平面圖：上排 1～8，下排 9～15，中間是走廊
+  function plan(q) {
+    const s = W.scene, cell = (k, i) => `<button class="${i < 8 ? 'up' : 'dn'} ${i === s.pos ? 'cur' : k == null ? '' : typeof k === 'number' ? 'ok' : 'off'}" ${i === s.pos ? 'disabled' : ''} aria-label="第 ${i + 1} 間">${i + 1}<small>${i === s.pos ? '你' : k == null ? '？' : k === 'busy' ? '有人' : k === 'dead' ? '壞' : k === 'shut' ? '封' : (W.st[i].squat ? '蹲' : '坐') + ['淨', '水', '尿', '髒', '炸', '炸', '爆'][k]}</small></button>`;
+    const c = s.known.map(cell); $('strip').innerHTML = c.slice(0, 8).join('') + '<p>走廊</p>' + c.slice(8).join('');
+    $('strip').querySelectorAll('button').forEach((b, i) => b.onclick = () => pickOpt(q, 100 + i));
+  }
+  // 夾緊：按住才會走時間，放開就漏
+  function clench(q, act) {
+    act.className = ''; act.innerHTML = '<button class="hold"><span>按住夾緊</span><small>放開就會漏</small></button>'; const b = act.firstElementChild;
+    const down = e => { if (Q !== q || held) return; if (e.pointerId != null) try { b.setPointerCapture(e.pointerId); } catch (x) {} held = true; b.classList.add('on'); b.firstElementChild.textContent = '夾住……'; Snd.buzz(30); };
+    const up = () => { if (Q === q && held) feed(0); };
+    b.onpointerdown = down; b.onpointerup = b.onpointercancel = b.onblur = up; b.oncontextmenu = e => e.preventDefault();
+    b.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); down(e); } }; b.onkeyup = e => { if (e.key === ' ' || e.key === 'Enter') up(); };
+  }
+  // 升旗：碰到螢幕或按鍵就算動了
+  const moved = e => { if (Q && Q.still && !(e.type === 'keydown' && /^(Tab|Shift|Control|Alt|Meta)$/.test(e.key))) pickOpt(Q, 0, 500); };
+  addEventListener('pointerdown', moved); addEventListener('keydown', moved);
+
+  const cache = {};
+  function draw() {
+    const w = W, m = w.me, t = w.t, u = Math.max(0, (t - m.urge) / (m.limit - m.urge)), s = w.scene || { type: 'barrack' }, l = w.lim ? w.lim - 1 - t : null, did = w.g.stool;
+    if (s.type === 'yard') s.q = s.q ?? w.queue.length;
+    $('clock').textContent = hm(t); const nx = (W.sched || Day.SCHED)[Day.seg(t) + 1];
+    $('place').innerHTML = (w.place || '') + (l == null ? (nx ? `<b>${hm(nx[0])} ${nx[1]}</b>` : '') : `<b class="${l < 3 ? 'warn' : ''}">${l > 0 ? `剩 ${Math.floor(l)} 分鐘` : '哨音已響！'}</b>`);
+    if (l != null && l <= 0) { if (!rang) { rang = true; Snd.play('whistle'); } } else rang = false;
+    $('tp').innerHTML = `衛生紙<b class="${w.g.paper < 2 ? 'warn' : ''}">${w.g.paper} 張</b>`;
+    $('bar').style.width = (did ? 0 : Math.min(1, u) * 100) + '%'; $('bar').className = u >= .7 ? 'hot' : '';
+    const lv = did ? 0 : u >= 1 ? 2 : u >= .7 ? 1 : 0; if (lv > level) Snd.buzz(lv === 2 ? [200, 80, 200] : 90); level = lv;
+    const [a, b] = $('ut').children; a.textContent = did ? '一身輕' : u <= 0 ? '還沒有屎意' : u < .4 ? '有點感覺' : u < .7 ? '想拉' : u < 1 ? '快憋不住了' : '超過極限！'; b.textContent = !did && u > 0 && u < 1 ? `還能憋約 ${Math.max(5, Math.round((m.limit - t) / 10) * 10)} 分鐘` : '';
+    if (sig !== s) { sig = s; $('pic').innerHTML = ['class', 'barrack', 'tent', 'armory', 'pt', 'clean'].includes(s.type) && !C.rain ? (cache[s.type] ??= Art.draw(s)) : Art.draw(s, C.rain); }
+    if ($('pb')) { const p = Math.min(1, m.prog / m.dur); $('pb').setAttribute('width', 128 * p); $('pt').textContent = Math.floor(p * 100) + '%'; }
+  }
+
+  // [最低分, 評語, 官章]
+  const GR = [[88, '神清氣爽，全連第一', '嘉獎'], [74, '通體舒暢', '准假'], [60, '勉強交差', '已閱'], [42, '一言難盡', '再議'], [0, '一場慘劇', '退回']];
+  function end(r) {
+    const g = W.g, nk = Day.NICK.find(z => z[2](g)), s = g.stool, ok = g.end === 'done', real = mode !== 'retry', nw = real && !rec.nick.includes(nk[0]), gr = GR.find(x => r.total >= x[0]);
+    if (real) {
+      rec.n++; rec.sum += r.total; rec.best = Math.max(rec.best, r.total); if (nw) rec.nick.push(nk[0]);
+      if (mode === 'daily') store.set('goshday', JSON.stringify({ d: C.daily, total: r.total, nick: nk[0] })); else rec.days = g.end === 'gone' || g.end === 'none' ? Math.min(10, C.days + 1) : 1;
+      if (g.graf) { const z = { '寫「都是」': '都是', '畫一坨': '（一坨）', '簽上自己的號碼': idOf(C) + ' 到此一拉' }[g.graf]; if (z) rec.gr = z; } store.set('gosh2', JSON.stringify(rec));
+    }
+    const svg = ok ? Art.poop(s, g.wild) : Art.draw(g.end === 'pants' ? { type: 'sgt' } : { type: 'barrack' }), title = ok && r.total >= 74 ? '榮譽假單' : '檢討報告', stamp = ok ? gr[2] : '退回';
+    $('opic').innerHTML = svg; $('ct').textContent = title; $('nk').textContent = `「${nk[0]}」`; $('nd').textContent = nk[1] + '。'; $('tot').firstElementChild.textContent = r.total; $('stamp').textContent = stamp;
+    $('ed').textContent = (ok ? gr[1] : { gone: '憋太久，屎意消失了。', pants: '來不及了，拉在褲子上。', none: '熄燈了，一整天都沒拉到。' }[g.end]) + (nw ? '　拿到新綽號！' : '') + (real ? '' : '（重來不計入紀錄）');
+    $('wit').textContent = g.wit ? `今天看過你出糗的人：${g.wit >= 200 ? '兩個連，兩百人' : g.wit >= 100 ? '全連一百人，一個都沒漏' : g.wit + ' 人'}` : '今天沒有人看到你出糗，恭喜。';
+    $('parts').innerHTML = (r.parts || []).map(p => `<div class="pt"><span>${p[0]}</span><div><i style="width:${p[1] / p[2] * 100}%"></i></div><span>${p[1]}/${p[2]}</span></div>`).join('') + (r.bonus ? `<p><b>加分 +${r.bonus}</b>：用到你喜歡的${r.fav}馬桶。</p>` : '');
+    $('ost').innerHTML = ok ? [['形狀', s.shape], ['顏色', s.col], ['量', `約 ${s.g} 公克`], ['擦了', g.used + ' 張']].map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('') : '';
+    const uq = a => [...new Set(a)]; $('gb').innerHTML = [g.bad.length ? '<b>今天的意外：</b>' + uq(g.bad.map(x => x[0])).join('、') + '。' : '', g.good.length ? '<b>今天的好事：</b>' + uq(g.good).join('、') + '。' : ''].filter(Boolean).join('<br>');
+    $('log').innerHTML = g.log.map(x => `<li><time>${hm(x[0])}</time><span>${x[1]}</span></li>`).join('');
+    // 先把圖畫好：iPhone 的分享選單必須在點下去的當下馬上打開
+    const day = C.daily ? `每日一屎 ${dayName(C.daily)}` : `${C.co}連${Day.say(C.no)}　${C.plan}`; cardMsg = `${day}：${title}，${r.total} 分，全連叫我「${nk[0]}」。\nhttps://tjurdt.github.io/Good_shit_DaBing/`;
+    const job = card = Share.render({ svg, title, day, nick: nk[0], desc: nk[1], total: r.total, stamp, stool: ok ? `${s.shape}，約 ${s.g} 公克` : '' }).catch(() => null);
+    $('share').disabled = true; $('share').textContent = '圖片準備中'; job.then(b => { if (card !== job) return; card = b; $('share').disabled = !b; $('share').textContent = b ? (matchMedia('(pointer:coarse)').matches ? '分享成績' : '存成圖片') : '這台不能存圖'; });
+    show('over');
+  }
+  function loop(n) {
+    requestAnimationFrame(loop); const dt = last ? Math.min(.1, (n - last) / 1000) : 0; last = n; const q = Q; if (!q || q.k !== 'run' || q.clench && !held) return;
+    acc += dt * q.speed; while (acc >= Day.DT && W.t < q.to && !(q.until && q.until())) { acc -= Day.DT; W.step(); }
+    shown += dt; if (W.t >= q.to || q.until && q.until()) { draw(); if (live(q) && (!auto || shown < 1.2 + (q.title + q.text + (q.joke || '')).length * .05)) { acc = 0; return; } feed(); return; } draw();
+  }
+  $('start').onclick = () => begin('free'); $('daily').onclick = beginDaily; $('retry').onclick = () => begin('retry'); $('redeal').onclick = $('again').onclick = intro;
+  $('share').onclick = () => { if (card instanceof Blob) Share.send(card, cardMsg); };
+  intro(); requestAnimationFrame(loop); /*T*/
+}

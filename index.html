@@ -1,90 +1,51 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>忍住還是衝了</title>
-<meta name="claude:search" content="第一人稱的新訓上廁所決策小遊戲。你是陸軍新兵，在操課、公差、打靶和小蜜蜂之間找機會衝廁所，一間間推門找能坐的馬桶，擦完、沖完再趕回集合，最後得到拉屎滿意度。數位迷彩與營舍插畫，一局幾分鐘。軍旅喜劇、toilet decision game、敘事選擇遊戲。">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
-<style>
-:root{color-scheme:dark;--ink:#f3f0dc;--yel:#e6b93b;--red:#d9502f;--mute:#c6c7ad}
-*{box-sizing:border-box;min-width:0}html,body{min-height:100%}
-body{margin:0;background:#252b1b;color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC",sans-serif;overflow-x:clip}
-main{max-width:560px;margin:auto;padding-bottom:24px}section{display:grid;gap:12px}.p{padding:0 16px;display:grid;gap:12px}
-h1{font-size:clamp(34px,10vw,48px);line-height:1.1;font-weight:900;margin:0}h2{font-size:23px;line-height:1.3;font-weight:900;margin:0}p{margin:0}.dim{color:var(--mute);font-size:14px}
-button{font-family:inherit;font-size:17px;font-weight:700;line-height:1.3;min-height:54px;padding:7px 12px;border-radius:6px;border:2px solid #8e9870;background:#333b26;color:inherit;cursor:pointer}button small{display:block;font-size:13px;font-weight:500;color:var(--mute)}button.y{background:var(--yel);border-color:var(--yel);color:#1f2114}button.y small{color:#3f3a1c}
-:focus-visible{outline:3px solid #fff;outline-offset:2px}[hidden]{display:none!important}
-.pic{overflow:hidden;background:#111}.pic svg{display:block;width:100%;height:auto}
-@keyframes dash{0%{transform:translate(70px,0)}30%{transform:translate(30px,-8px)}60%{transform:translate(12px,5px)}100%{transform:none}}
-.dash{animation:dash .45s ease-out infinite}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body><div id="defs"></div><main>
-<style>
-.spec{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}.spec div{border-top:3px solid var(--yel);padding-top:4px}.spec dt{font-size:13px;color:var(--mute)}.spec dd{margin:0;font-size:21px;font-weight:900;line-height:1.25}
-#hud{display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;align-items:end;padding:10px 16px 8px}#clock{font-size:36px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}#place{font-size:14px;line-height:1.3}#place b{display:block;font-size:15px}#tp{font-size:13px;text-align:right;line-height:1.3}#tp b{display:block;font-size:20px}.warn{color:#ff9a78}
-.tr{grid-column:1/-1;height:18px;border-radius:9px;background:#12150c;overflow:hidden;margin-top:6px}.tr i{display:block;height:100%;width:0;background:var(--yel);border-radius:9px}.tr i.hot{background:var(--red)}#ut{grid-column:1/-1;font-size:13px;display:flex;justify-content:space-between}
-#msg{min-height:92px}#msg b{display:block;font-size:20px;line-height:1.35;margin-bottom:2px}#msg .jk{color:#e9d79a;margin-top:4px}#act{display:grid;grid-template-columns:1fr 1fr;gap:8px}#act .w{grid-column:1/-1}#act.one{grid-template-columns:1fr}#act small{line-height:1.35;margin-top:1px}
-#strip{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}#strip button{min-height:44px;padding:0;font-size:15px;border-width:1px;border-radius:4px}#strip small{font-size:13px;white-space:nowrap;line-height:1.1}#strip .cur{border:3px solid var(--yel)}
-#nk{border:3px solid var(--yel);border-radius:6px;padding:12px 14px;display:grid;gap:2px}#nk b{font-size:32px;line-height:1.2;font-weight:900;color:var(--yel);margin-left:-.45em}#nk small{font-size:14px;color:var(--mute)}
-.st{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 16px;margin:0}.st div{display:flex;justify-content:space-between;border-bottom:1px solid #4a5338;padding:4px 0}.st dt{color:var(--mute);white-space:nowrap;margin-right:8px}.st dd{margin:0;font-weight:700;text-align:right}
-</style>
-<section id="intro"><div class="pic" id="cover"></div><div class="p"><h1>忍住還是衝了</h1><p>你是陸軍新兵，二連和三連 200 人共用 15 個馬桶。今天的任務只有一個：<b>順利拉出來。</b></p>
-<h2 id="kind"></h2><dl class="spec" id="spec"></dl><button class="y" id="start">部隊起床！</button><button id="redeal">換一天</button><p class="dim" id="rec"></p>
-<details><summary style="cursor:pointer;font-weight:700;min-height:44px;padding-top:9px">自己加軍歌來接龍</summary><p class="dim" style="margin-bottom:8px">把歌詞貼進來，一行一句，至少四行。班長就會抽問下一句。只存在這支手機裡。</p><textarea id="lyr" rows="6" aria-label="軍歌歌詞，一行一句" style="width:100%;font:16px/1.5 inherit;font-family:inherit;padding:10px;border-radius:6px;border:2px solid #8e9870;background:#12150c;color:inherit"></textarea><p class="dim" id="lyn"></p></details>
-<p class="dim">黃色條滿了就是極限。下課結束前要拉完、擦完、沖完，跑回集合場。</p></div></section>
-<section id="game" hidden style="gap:0"><div id="hud"><div id="clock"></div><div id="place"></div><div id="tp"></div><div class="tr"><i id="bar"></i></div><div id="ut"><span></span><span></span></div></div>
-<div class="pic" id="pic"></div><div class="p" style="padding-top:12px"><div id="msg" aria-live="polite"></div><div id="act"></div><div id="strip"></div><button id="auto" style="min-height:44px;border-width:1px;font-size:14px;font-weight:500;background:none"></button></div></section>
-<style>
-#tot{display:flex;align-items:baseline;gap:12px}#tot b{font-size:84px;line-height:1;font-weight:900;color:var(--yel)}#tot span{font-size:24px;font-weight:900}
-.pt{display:grid;grid-template-columns:76px 1fr 52px;gap:10px;align-items:center;font-size:15px}.pt>div{height:16px;background:#12150c;border-radius:4px;overflow:hidden}.pt i{display:block;height:100%;background:var(--yel);border-radius:4px}.pt span:last-child{text-align:right;font-variant-numeric:tabular-nums}
-#log{list-style:none;margin:0;padding:0;font-size:15px}#log li{display:grid;grid-template-columns:54px 1fr;padding:3px 0}#log time{font-weight:700}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-</style>
-<section id="over" hidden><div class="pic" id="opic"></div><div class="p"><p>拉屎滿意度</p><div id="tot"><b></b><span></span></div><p id="ed"></p><div id="nk"></div><div id="parts" style="display:grid;gap:7px"></div><dl class="st" id="ost"></dl><p id="gb"></p>
-<div class="two"><button class="y" id="again">再來一天</button><button id="retry">同一天重來</button></div><h2>大兵日記</h2><ol id="log"></ol></div></section>
-</main><script src="day.js"></script><script src="jokes.js"></script><script src="art.js"></script>
-<script>{
-const $=i=>document.getElementById(i),hm=t=>{t=Math.floor(t);return String(t/60|0).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
-$('defs').innerHTML=Art.defs;
-let C,W,G,Q=null,last=0,acc=0,sig=null,born=0,practice=false;
-const rec={n:0,sum:0,best:0,days:2,nick:[],gr:''};try{const o=JSON.parse(localStorage.gosh2||'null');if(o)Object.assign(rec,o)}catch(e){}
-const show=k=>{for(const i of['intro','game','over'])$(i).hidden=i!=k;scrollTo(0,0)};
-const esc=x=>x.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),lines=()=>[...new Set($('lyr').value.split(/\n+/).map(x=>x.trim().slice(0,40)).filter(Boolean))].slice(0,80).map(esc);
-const lyn=()=>{const n=lines().length;$('lyn').textContent=n>3?`已存 ${n} 句，遊戲裡會考。`:n?`目前 ${n} 句，至少要四句。`:''};
-try{$('lyr').value=localStorage.goshlyr||''}catch(e){}lyn();$('lyr').oninput=()=>{lyn();try{localStorage.goshlyr=$('lyr').value}catch(e){}};
-function intro(){C=Day.deal(1+(Math.random()*1e9|0));C.days=rec.days||2;Art.setOwn(rec.gr||'');$('cover').innerHTML=Art.card((C.co=='二'?'52':'53')+String(C.no).padStart(3,'0'));$('kind').textContent=`${C.co}連${Day.say(C.no)}，${C.kind}。${C.note}。`;
-  $('spec').innerHTML=[['幾天沒大',C.days<2?'昨天才拉過':C.days+' 天'],['一次大約',C.base+' 分鐘'],['最多能憋',(C.hold/60).toFixed(1)+' 小時'],['大約幾點來',hm(Math.round(C.urge/30)*30)],['衛生紙',C.paper+' 張'],['喜歡的馬桶',C.pref=='sit'?'坐式':'蹲式'],['天氣',C.rain?'下雨':'晴天'],['今日課表',C.plan]].map((x,i)=>`<div${i==7?' style="grid-column:span 2"':''}><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('');
-  $('rec').textContent=rec.n?`你已經過了 ${rec.n} 天，平均滿意度 ${Math.round(rec.sum/rec.n)}，最高 ${rec.best}。綽號收集 ${rec.nick.length}／${Day.NICK.length}。`:'';show('intro')}
-function begin(p){practice=p;C.lyrics=lines();W=new Day.World(C);G=Day.day(C,W);sig=null;show('game');feed()}
-function feed(v){const x=G.next(v);shown=0;if(x.done){Q=null;end(x.value);return}Q=x.value;acc=0;born=performance.now();ui()}
-let auto=false,shown=0;try{auto=localStorage.goshauto==='1'}catch(e){}
-const live=q=>q.k=='run'&&q.tap&&!q.until&&!(W.me.state=='in'&&W.scene.type=='stall'),mark=()=>{$('auto').textContent='自動跳轉：'+(auto?'開':'關');$('auto').setAttribute('aria-pressed',auto)};mark();
-$('auto').onclick=()=>{auto=!auto;mark();try{localStorage.goshauto=auto?'1':'0'}catch(e){}};
-function ui(){const q=Q,o=q.k=='ask'?q.opts:q.btns||[];
-  const me=W.me,jk=Jokes.line(q,W.place,(W.t-me.urge)/(me.limit-me.urge));q.joke=jk;$('msg').innerHTML=`<b>${q.title}</b>${q.stool?'':q.text||''}${jk?`<p class="jk">${jk}</p>`:''}`;
-  if(q.stool){const s=q.stool;$('msg').innerHTML=`<b>今日成果：${s.shape}，${s.size}</b><dl class="st">${[['顏色',s.col],['量','約 '+s.g+' 公克'],['質地',s.feel],['形狀',s.shape+`（第 ${s.k} 型）`]].map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>`}
-  const quiz=/精神答數|槍號！|——」/.test(q.title),one=!q.doors&&!quiz&&!/多拿|再加/.test(q.title);$('act').className=one?'one':'';$('act').innerHTML=o.map((z,i)=>{const x=[z[0],quiz?z[1]:Jokes.hint(z,q)];return `<button class="${q.k=='ask'&&!i?'y':''} ${o.length%2&&i==o.length-1?'w':''}">${x[0]}${x[1]?`<small>${x[1]}</small>`:''}</button>`}).join('');
-  [...$('act').children].forEach((b,i)=>b.onclick=()=>{if(Q===q&&performance.now()-born>250)feed(i)});
-  if(live(q)){const b=document.createElement('button');b.className='y w';b.textContent='繼續';b.onclick=()=>{if(Q!==q||performance.now()-born<200)return;while(W.t<q.to)W.step();feed()};$('act').prepend(b)}
-  if(q.doors){const s=W.scene;$('strip').innerHTML=s.known.map((k,i)=>`<button class="${i==s.pos?'cur':''}" aria-label="去第 ${i+1} 間" ${i==s.pos?'disabled':''}>${i+1}<small>${k==null?'？':k=='busy'?'有人':k=='dead'?'壞':k=='shut'?'封':(W.st[i].squat?'蹲':'坐')+['淨','水','尿','髒','炸','炸','爆'][k]}</small></button>`).join('');[...$('strip').children].forEach((b,i)=>b.onclick=()=>{if(Q===q&&performance.now()-born>250)feed(100+i)})}else $('strip').innerHTML='';
-  draw()}
-function draw(){const w=W,m=w.me,t=w.t,u=Math.max(0,(t-m.urge)/(m.limit-m.urge)),s=w.scene||{type:'barrack'},l=w.lim?w.lim-1-t:null;
-  if(s.type=='yard')s.q=s.q??w.queue.length;
-  $('clock').textContent=hm(t);const nx=(W.sched||Day.SCHED)[Day.seg(t)+1];$('place').innerHTML=(w.place||'')+(l==null?(nx?`<b>${hm(nx[0])} ${nx[1]}</b>`:''):`<b class="${l<3?'warn':''}">${l>0?`剩 ${Math.floor(l)} 分鐘`:'哨音已響！'}</b>`);$('tp').innerHTML=`衛生紙<b class="${w.g.paper<2?'warn':''}">${w.g.paper} 張</b>`;
-  const did=w.g.stool;$('bar').style.width=(did?0:Math.min(1,u)*100)+'%';$('bar').className=u>=.7?'hot':'';const [a,b]=$('ut').children;a.textContent=did?'一身輕':u<=0?'還沒有屎意':u<.4?'有點感覺':u<.7?'想拉':u<1?'快憋不住了':'超過極限！';b.textContent=!did&&u>0&&u<1?`還能憋約 ${Math.max(5,Math.round((m.limit-t)/10)*10)} 分鐘`:'';
-  if(sig!==s){sig=s;$('pic').innerHTML=['class','barrack','tent','armory','pt','clean'].includes(s.type)&&!C.rain?(cache[s.type]??=Art.draw(s)):Art.draw(s,C.rain)}
-  if($('pb')){const p=Math.min(1,m.prog/m.dur);$('pb').setAttribute('width',128*p);$('pt').textContent=Math.floor(p*100)+'%'}}
-const cache={};
-const GR=[[88,'神清氣爽，全連第一'],[74,'通體舒暢'],[60,'勉強交差'],[42,'一言難盡'],[0,'一場慘劇']];
-function end(r){const g=W.g,nk=Day.NICK.find(z=>z[2](g)),nw=!practice&&!rec.nick.includes(nk[0]),s=g.stool,ok=g.end=='done';if(!practice){rec.n++;rec.sum+=r.total;rec.best=Math.max(rec.best,r.total);rec.days=g.end=='gone'||g.end=='none'?Math.min(10,C.days+1):1;if(!rec.nick.includes(nk[0]))rec.nick.push(nk[0]);if(g.graf){const z={'寫「都是」':'都是','畫一坨':'（一坨）','簽上自己的號碼':(C.co=='二'?'52':'53')+String(C.no).padStart(3,'0')+' 到此一拉'}[g.graf];if(z)rec.gr=z}try{localStorage.gosh2=JSON.stringify(rec)}catch(e){}}
-  $('opic').innerHTML=ok?Art.poop(s,g.wild):Art.draw(g.end=='pants'?{type:'sgt'}:{type:'barrack'});$('tot').children[0].textContent=r.total;
-  $('tot').children[1].textContent=ok?GR.find(x=>r.total>=x[0])[1]:{gone:'屎意消失了',pants:'來不及了',none:'熄燈了'}[g.end];
-  $('ed').textContent=(ok?'':{gone:'憋太久，不想拉了。',pants:'拉在褲子上了。',none:'一整天都沒拉到。'}[g.end])+(practice?'（同一天重來不計入平均）':'');
-  $('nk').innerHTML=`<small>從今天起，全連叫你</small><b>「${esc(nk[0])}」</b><span>${esc(nk[1])}。</span><small>${g.wit?`今天看過你出糗的人：${g.wit>=200?'兩個連，兩百人':g.wit>=100?'全連一百人，一個都沒漏':g.wit+' 人'}`:'今天沒有人看到你出糗，恭喜。'}${nw?'　新綽號！':''}${practice?'':`　已收集 ${rec.nick.length}／${Day.NICK.length}`}</small>`;
-  $('parts').innerHTML=(r.parts||[]).map(p=>`<div class="pt"><span>${p[0]}</span><div><i style="width:${p[1]/p[2]*100}%"></i></div><span>${p[1]}/${p[2]}</span></div>`).join('')+(r.bonus?`<p><b>加分 +${r.bonus}</b>：用到你喜歡的${r.fav}馬桶。</p>`:'');
-  $('ost').innerHTML=ok?[['形狀',s.shape],['顏色',s.col],['量','約 '+s.g+' 公克'],['擦了',g.used+' 張']].map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join(''):'';
-  const uq=a=>[...new Set(a)];$('gb').innerHTML=[g.bad.length?'<b>今天的意外：</b>'+uq(g.bad.map(x=>x[0])).join('、')+'。':'',g.good.length?'<b>今天的好事：</b>'+uq(g.good).join('、')+'。':''].filter(Boolean).join('<br>');
-  $('log').innerHTML=g.log.map(x=>`<li><time>${hm(x[0])}</time><span>${x[1]}</span></li>`).join('');show('over')}
-function loop(n){requestAnimationFrame(loop);const dt=last?Math.min(.1,(n-last)/1000):0;last=n;const q=Q;if(!q||q.k!='run')return;
-  acc+=dt*q.speed;while(acc>=Day.DT&&W.t<q.to&&!(q.until&&q.until())){acc-=Day.DT;W.step()}
-  shown+=dt;if(W.t>=q.to||q.until&&q.until()){draw();if(live(q)&&(!auto||shown<1.2+(q.title+q.text+(q.joke||'')).length*.05)){acc=0;return}feed();return}draw()}
-$('start').onclick=()=>begin(false);$('retry').onclick=()=>begin(true);$('redeal').onclick=intro;$('again').onclick=intro;
-intro();requestAnimationFrame(loop);/*T*/
-}</script></body></html>
+<meta name="description" content="你是陸軍新兵，兩個連共用 15 個馬桶。今天的任務只有一個：順利拉出來。">
+<meta property="og:title" content="忍住還是衝了"><meta property="og:description" content="兩百個新兵，十五個馬桶。你今天拉得出來嗎？">
+<meta property="og:type" content="website"><meta property="og:url" content="https://tjurdt.github.io/Good_shit_DaBing/"><meta property="og:image" content="https://tjurdt.github.io/Good_shit_DaBing/og.png">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#efe6cb">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23b5382a' d='M0 0h32v32H0z'/%3E%3Ctext x='16' y='24' font-size='22' font-weight='700' text-anchor='middle' fill='%23fbf8ec'%3E忍%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body><div id="defs"></div><main>
+
+<section id="intro">
+  <div class="pic short" id="cover"></div>
+  <div class="p">
+    <h1>忍住還是衝了</h1>
+    <dl class="doc" id="doc"></dl>
+    <button class="go" id="start">部隊起床！</button>
+    <div class="two"><button id="daily"></button><button id="redeal">換一天</button></div>
+    <p class="dim" id="rec"></p>
+    <details id="wall"><summary></summary><ul id="patches"></ul></details>
+    <details><summary>自己加軍歌來接龍</summary>
+      <p class="dim">一行一句，每首至少四句。不同首中間空一行。班長會抽問下一句。只存在這支手機裡。</p>
+      <textarea id="lyr" rows="6" aria-label="軍歌歌詞，一行一句，不同首中間空一行"></textarea><p class="dim" id="lyn"></p></details>
+  </div>
+</section>
+
+<section id="game" hidden>
+  <div id="hud"><div id="clock"></div><div id="place"></div><div id="tp"></div>
+    <div class="tr"><i id="bar"></i></div><div id="ut"><span></span><span></span></div></div>
+  <div class="pic" id="pic"></div>
+  <div class="p"><div id="msg" aria-live="polite"></div><div id="strip"></div><div id="act"></div>
+    <div class="set" id="set"><button id="auto"></button><button id="snd"></button></div></div>
+</section>
+
+<section id="over" hidden>
+  <div class="pic short" id="opic"></div>
+  <div class="p">
+    <div class="cert"><p id="ct"></p><small>從今天起，全連叫你</small><b id="nk"></b><p id="nd"></p>
+      <div id="tot"><b></b><span>拉屎滿意度</span></div><div id="stamp"></div></div>
+    <p id="ed"></p><p class="dim" id="wit"></p>
+    <div class="two"><button class="go" id="again">再來一天</button><button id="share">存成圖片</button></div>
+    <button id="retry">同一天重來</button>
+    <div id="parts"></div><dl class="st" id="ost"></dl><p id="gb"></p>
+    <h2>大兵日記</h2><ol id="log"></ol>
+  </div>
+</section>
+
+</main>
+<script src="day.js"></script><script src="jokes.js"></script><script src="art.js"></script><script src="sound.js"></script><script src="share.js"></script><script src="ui.js"></script>
+</body></html>
