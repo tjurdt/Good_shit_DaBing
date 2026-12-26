@@ -1,0 +1,9 @@
+{
+  "name": "toilet-game",
+  "version": "1.0.0",
+  "private": true,
+  "description": "忍住還是衝了：新訓上廁所決策小遊戲",
+  "scripts": {
+    "test": "node test/loops.js && node test/hints.js && node test/balance.js"
+  }
+}
