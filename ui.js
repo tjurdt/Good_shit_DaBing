@@ -54,7 +54,7 @@
   // 事件圖鑑：看畫面標題認事件
   let fresh = []; const spot = q => { for (const e of Day.EVENTS) if (e[2].test(q.title) && !rec.ev.includes(e[0])) { rec.ev.push(e[0]); fresh.push(e[0]); store.set('gosh2', JSON.stringify(rec)); } };
   function feed(v) {
-    if (v != null && Q) { const o = (Q.opts || Q.btns || [])[v], n = o ? o[0] : ''; if (/放個屁|不管了|用力！|蓋過去/.test(n) || Q.clench) Snd.play('fart'); else if (/穿褲子|再沖一次|提水沖/.test(n)) Snd.play('flush'); }
+    if (v != null && Q) { const o = (Q.opts || Q.btns || [])[v], n = o ? o[0] : ''; if (/放個屁|不管了|用力！|蓋過去/.test(n) || Q.clench) Snd.play('fart'); else if (/按下沖水|再沖一次|提水沖/.test(n)) Snd.play('flush'); }
     tape.push(v ?? -1); if (mode === 'daily') store.set('goshrun', JSON.stringify({ d: C.daily, t: tape })); const x = G.next(v); shown = 0; held = false; if (x.done) { Q = null; end(x.value); return; } Q = x.value; acc = 0; born = performance.now(); ui();
   }
   const pickOpt = (q, i, wait = 250) => { if (Q === q && performance.now() - born > wait) feed(i); };
@@ -124,7 +124,7 @@
   function draw() {
     const w = W, m = w.me, t = w.t, u = Math.max(0, (t - m.urge) / (m.limit - m.urge)), s = w.scene || { type: 'barrack' }, l = w.lim ? w.lim - 1 - t : null, did = w.g.stool;
     if (s.type === 'yard') s.q = s.q ?? w.queue.length;
-    $('clock').textContent = hm(t); const nx = (W.sched || Day.SCHED)[Day.seg(t) + 1];
+    $('clock').textContent = hm(t); const nx = (W.sched || Day.SCHED).find(x => x[0] > t);
     $('place').innerHTML = (w.place || '') + (l == null ? (nx && !(w.t < w.g.trip) ? `<b>${hm(nx[0])} ${nx[1]}</b>` : '') : `<b class="${l < 3 ? 'warn' : ''}">${l > 0 ? `剩 ${Math.floor(l)} 分鐘` : '哨音已響！'}</b>`);
     if (l != null && l <= 0) { if (!rang) { rang = true; Snd.play('whistle'); } } else rang = false;
     $('tp').innerHTML = `衛生紙<b class="${w.g.paper < 2 ? 'warn' : ''}">${w.g.paper} 張</b>`;
@@ -148,7 +148,7 @@
     }
     const svg = ok ? Art.poop(s, g.wild) : Art.draw(g.end === 'pants' ? { type: 'sgt' } : { type: 'barrack' }), title = ok && r.total >= 74 ? '榮譽假單' : '檢討報告', stamp = ok ? gr[2] : '退回';
     $('opic').innerHTML = svg; $('ct').textContent = title; $('nk').textContent = `「${nk[0]}」`; const lead = Day.lead(g); $('lead').textContent = lead; $('newev').innerHTML = fresh.length ? `<b>新解鎖的事件：</b>${fresh.join('、')}。` : ''; $('nd').textContent = nk[1] + '。'; $('tot').firstElementChild.textContent = r.total; $('stamp').textContent = stamp;
-    $('ed').textContent = (ok ? gr[1] : { gone: '憋太久，屎意消失了。', pants: '來不及了，拉在褲子上。', none: '熄燈了，一整天都沒拉到。' }[g.end]) + (nw ? '　拿到新綽號！' : '') + (real ? '' : '（重來不計入紀錄）');
+    $('ed').textContent = (ok ? gr[1] : { gone: '屎意消失以後，一直到熄燈都沒有再回來。', pants: '來不及了，拉在褲子上。', none: '熄燈了，一整天都沒拉到。' }[g.end]) + (nw ? '　拿到新綽號！' : '') + (real ? '' : '（重來不計入紀錄）');
     const now = rankOf(rec.xp), gift = ITEMS.find(x => x[2] && rankOf(x[2]) > was && rankOf(x[2]) <= now); $('job').innerHTML = `附帶任務「${C.job[0]}」：${done ? '完成' : '沒完成'}。` + (mode === 'daily' ? `戰功 +${won}。` : '練習不算戰功。') + (now > was ? `<br><b>升官！現在是${RANK[now][1]}。</b>${gift ? `口袋多了：${gift[1]}。` : ''}` : '') + (real && mode === 'free' && g.debt ? '<br>廁所的事還沒完，明天見。' : '');
     $('wit').textContent = g.wit ? `今天看過你出糗的人：${g.wit >= 200 ? '兩個連，兩百人' : g.wit >= 100 ? '全連一百人，一個都沒漏' : g.wit + ' 人'}` : '今天沒有人看到你出糗，恭喜。';
     $('parts').innerHTML = (r.parts || []).map(p => `<div class="pt"><span>${p[0]}</span><div><i style="width:${p[1] / p[2] * 100}%"></i></div><span>${p[1]}/${p[2]}</span></div>`).join('') + (r.bonus ? `<p><b>加分 +${r.bonus}</b>：用到你喜歡的${r.fav}馬桶。</p>` : '');
