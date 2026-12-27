@@ -23,7 +23,7 @@
   const daily = () => { const x = json('goshday'); return x && x.d === today() ? x : null; };
 
   // 首頁有兩面：今天的每日一屎（還沒玩時）、自由練習
-  let view = ''; const saved = () => { const x = json('goshrun'); return x && x.v === 3 && x.d === today() && !daily() ? x.t : null; }; // v：day.js 的選項順序大改就加一，舊的帶子不能重播
+  let view = ''; const saved = () => { const x = json('goshrun'); return x && x.v === 4 && x.d === today() && !daily() ? x.t : null; }; // v：day.js 的選項順序大改就加一，舊的帶子不能重播
   function intro(v) {
     const d = daily(); view = d ? 'free' : v || 'daily';
     if (view === 'daily') { C = Day.deal(+today().replace(/-/g, '')); C.daily = today(); } else { C = Day.deal(1 + (Math.random() * 1e9 | 0)); C.days = rec.days || 2; } Art.setOwn(rec.gr || ''); $('cover').innerHTML = Art.card(idOf(C));
@@ -73,7 +73,7 @@
   const watch = q => { const start = !snaps['']; snaps[''] = 1; for (const z of Day.NICK) if (!(z[0] in snaps)) { let y = false; try { y = z[2](W.g); } catch (e) {} if (y) snaps[z[0]] = start ? null : snap(q); } };
   function feed(v) {
     if (v != null && Q) { const o = (Q.opts || Q.btns || [])[v], n = o ? o[0] : ''; if (/放個屁|不管了|用力！|蓋過去/.test(n) || Q.clench) Snd.play('fart'); else if (Q.aim) Snd.play(Q.aim.k === 'shot' ? 'shot' : 'plop'); else if (/按下沖水|再沖一次|提水沖/.test(n)) Snd.play('flush'); }
-    tape.push(v ?? -1); if (mode === 'daily') store.set('goshrun', JSON.stringify({ d: C.daily, v: 3, t: tape })); const x = G.next(v); shown = 0; held = false; if (x.done) { Q = null; end(x.value); return; } Q = x.value; acc = 0; born = performance.now(); ui();
+    tape.push(v ?? -1); if (mode === 'daily') store.set('goshrun', JSON.stringify({ d: C.daily, v: 4, t: tape })); const x = G.next(v); shown = 0; held = false; if (x.done) { Q = null; end(x.value); return; } Q = x.value; acc = 0; born = performance.now(); ui();
   }
   const pickOpt = (q, i, wait = 250) => { if (Q === q && performance.now() - born > wait) feed(i); };
 
@@ -87,7 +87,7 @@
     const q = Q, pushing = q.push && $('act').querySelector('.press'); if (!q.push) W.me.loud = false;
     const o = q.k === 'ask' ? q.opts : q.btns || [], me = W.me, act = $('act');
     let jk = Jokes.line(q, W.place, (W.t - me.urge) / (me.limit - me.urge)); if (C.rain && /太陽/.test(jk)) jk = ''; q.joke = jk;
-    $('game').classList.toggle('still', !!q.still); $('set').hidden = !!(q.still || q.clench);
+    $('game').classList.toggle('still', !!q.still); $('game').classList.toggle('grip', !!q.clench); $('set').hidden = !!(q.still || q.clench);
     $('msg').innerHTML = (q.alert ? `<div class="alert">通報：${q.alert}</div>` : '') + (q.stool ? `<b class="t">${q.stool.half ? '上半場' : '今日'}成果：${q.stool.shape}，${q.stool.size}</b><dl class="st">${[['顏色', q.stool.col], ['量', `約 ${q.stool.g} 公克`], ['質地', `${q.stool.feel}（${q.stool.k} 型）`], [W.g.wild ? '落地' : '落水', `${q.stool.p.length} ${q.stool.k > 5 ? '波' : '次'}`]].map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>`
       : `<b class="t">${q.title}</b>${q.text || ''}${jk ? `<p class="jk">${jk}</p>` : ''}`);
     $('strip').innerHTML = $('goban').innerHTML = ''; $('pic').hidden = !!q.board; if (q.board) board(q);
@@ -192,8 +192,16 @@
     $('share').disabled = true; $('share').textContent = '圖片準備中'; job.then(b => { if (card !== job) return; card = b; $('share').disabled = !b; $('share').textContent = b ? (matchMedia('(pointer:coarse)').matches ? '分享成績' : '存成圖片') : '這台不能存圖'; });
     $('retry').hidden = mode === 'daily'; show('over');
   }
+  // 截圖分享：把現在的畫面排成一張圖。做圖的時候時間暫停
+  let shooting = false, toastT = 0; const toast = t => { $('toast').textContent = t; clearTimeout(toastT); toastT = setTimeout(() => $('toast').textContent = '', 2200); };
+  async function shoot() { const q = Q; if (!q || shooting || q.still || q.clench || $('game').hidden) return; shooting = true; $('cam').disabled = true; Snd.buzz(30);
+    try { const s = q.stool, title = s ? `${s.half ? '上半場' : '今日'}成果：${s.shape}，${s.size}` : plain(q.title), sv = $('pic').querySelector('svg');
+      const b = await Share.shot({ svg: q.board || !sv ? '' : sv.outerHTML, board: q.board, clock: hm(W.t), place: plain(W.place), alert: q.alert || '', title, text: s ? `約 ${s.g} 公克，${s.col}，${s.feel}` : plain(q.text), joke: q.joke || '', opts: q.k === 'ask' && q.opts.length > 1 && !q.board && !q.doors ? q.opts.map(o => plain(o[0])) : [] });
+      const r = b ? await Share.send(b, `${hm(W.t)}，${title}　步兵連大便強 https://tjurdt.github.io/Good_shit_DaBing/`, '步兵連大便強-' + hm(W.t).replace(':', '') + '.png') : 'fail'; if (r === 'saved') toast('圖片存好了'); if (r === 'fail') toast('這台不能存圖'); } catch (e) { toast('這台不能存圖'); }
+    shooting = false; $('cam').disabled = false; }
+  $('cam').onclick = shoot; addEventListener('keydown', e => { if (/^s$/i.test(e.key) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector('dialog[open]')) shoot(); });
   function loop(n) {
-    requestAnimationFrame(loop); const dt = last ? Math.min(.1, (n - last) / 1000) : 0; last = n; const q = Q; if (!q || q.k !== 'run' || q.clench && !held) return;
+    requestAnimationFrame(loop); const dt = last ? Math.min(.1, (n - last) / 1000) : 0; last = n; const q = Q; if (shooting || !q || q.k !== 'run' || q.clench && !held) return;
     acc += dt * q.speed; while (acc >= Day.DT && W.t < q.to && !(q.until && q.until())) { acc -= Day.DT; tick(); }
     shown += dt; if (W.t >= q.to || q.until && q.until()) { draw(); if (live(q) && (!auto || shown < 1.2 + (q.title + q.text + (q.joke || '')).length * .05)) { acc = 0; return; } feed(); return; } draw();
   }

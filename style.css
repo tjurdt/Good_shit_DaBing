@@ -57,6 +57,11 @@ button.go{background:var(--ink);color:var(--white)}button.go small{color:#d8cfae
 .alert{background:var(--red);color:var(--white);font:700 17px/1.4 var(--kai);padding:6px 10px;margin-bottom:6px;animation:alert .3s steps(2) 3}
 @keyframes alert{50%{background:var(--ink)}}
 
+/* 截圖鈕：貼在插畫右上角。立正和夾緊時收起來，免得誤觸 */
+.stage{position:relative}#cam{position:absolute;z-index:2;top:6px;right:6px;width:44px;height:44px;min-height:0;padding:7px;border-width:1.5px}#cam svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.400;stroke-linejoin:round}
+#cam:disabled{background:var(--ink);color:var(--white)}.stage:has(#pic[hidden]){height:56px}#game.still #cam,#game.grip #cam{display:none}
+#toast{position:fixed;z-index:9;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--white);font:700 17px/1.4 var(--kai);padding:8px 16px;white-space:nowrap}#toast:empty{display:none}
+
 /* 遊戲 */
 #hud{display:grid;grid-template-columns:auto 1fr auto;column-gap:12px;align-items:end;padding:8px 16px}
 #clock{font-size:34px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
