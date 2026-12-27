@@ -10,6 +10,8 @@ const Snd = (() => {
     whistle(a, t) { const g = env(a, t, .12, .8); [2150, 2280].forEach(f => { const o = osc(a, 'square', f, t, .8, g), l = a.createOscillator(), m = a.createGain(); l.frequency.value = 32; m.gain.value = 90; l.connect(m); m.connect(o.frequency); l.start(t); l.stop(t + .8); }); },
     flush(a, t) { const f = a.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = .7; f.frequency.setValueAtTime(1400, t); f.frequency.exponentialRampToValueAtTime(220, t + 1.8); f.connect(env(a, t, .5, 1.9)); noise(a, t, 1.9, f); },
     shot(a, t) { [0, .16].forEach(d => { const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2400; f.connect(env(a, t + d, .7, .13)); noise(a, t + d, .13, f); }); },
+    step(a, t) { osc(a, 'sine', 90, t, .1, env(a, t, .55, .1)); },
+    scrub(a, t) { const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600; f.connect(env(a, t, .22, .1)); noise(a, t, .1, f); },
     knock(a, t) { [0, .17, .34].forEach(d => { osc(a, 'sine', 130, t + d, .12, env(a, t + d, .6, .12)); }); },
     plop(a, t) { const o = osc(a, 'sine', 520, t, .22, env(a, t, .5, .22)); o.frequency.exponentialRampToValueAtTime(110, t + .18); const f = a.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 900; f.connect(env(a, t + .12, .16, .25)); noise(a, t + .12, .25, f); },
     burst(a, t) { const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(900, t); f.frequency.linearRampToValueAtTime(300, t + .9); f.connect(env(a, t, .6, .95)); noise(a, t, .95, f); this.fart(a, t); },

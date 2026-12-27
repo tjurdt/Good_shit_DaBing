@@ -1,5 +1,5 @@
 // 流程檢查：模擬幾千天，每個畫面都對一次「這時候可不可能出現這個畫面」。抓拉完還繼續、時間倒退、地點對不上之類的錯。
-const D = require('../day.js'), src = require('fs').readFileSync(__dirname + '/../day.js', 'utf8');
+const bot = require('./bot.js'), D = require('../day.js'), src = require('fs').readFileSync(__dirname + '/../day.js', 'utf8');
 let z = 20260202; const rnd = () => { z = Math.imul(z ^ z >>> 15, z | 1) + 0x6d2b79f5 | 0; let t = Math.imul(z ^ z >>> 7, z | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const bad = {}, hit = (k, x) => { (bad[k] ??= [0, x])[0]++; };
 const hm = t => (t / 60 | 0) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
@@ -7,8 +7,8 @@ const N = +process.argv[2] || 3000;
 for (let s = 1; s <= N; s++) {
   const c = D.deal(s * 101); c.days = 1 + s % 9; c.debt = s % 5 === 0; c.item = ['', 'paper', 'mint', 'wet', 'sugar'][s % 5]; c.job = D.mission(c);
   const w = new D.World(c), g = D.day(c, w), smart = s % 3; let x = g.next(), t0 = 0, n = 0, over = 0, half = 0, last = '', same = 0, late = 0, diary = 0, oops = 0, sit = 0, cnt = 0;
-  const trail = [];
-  while (!x.done && n++ < 900) {
+  const trail = [], sudo = new Set();
+  while (!x.done && n++ < 1500) {
     const q = x.value, me = w.me, G = w.g, sc = (w.scene || {}).type, T = q.title + ' ' + (q.text || ''), at = `seed ${s} ${hm(w.t)} [${w.place}|${sc}] ${q.title}  ←  ${trail.slice(-3).join(' ← ')}`;
     trail.push(hm(w.t) + ' ' + q.title);
     if (G.sits !== sit) { sit = G.sits; cnt = 0; } cnt += q.drop || 0;
@@ -26,11 +26,14 @@ for (let s = 1; s <= N; s++) {
     if (q.push && me.state !== 'in') hit('沒坐下就在拉', at); if (q.doors && outside) hit('人在外面卻在逛營區廁所', at);
     if (G.pon && !c.rain) hit('沒下雨穿小飛俠', at); if (w.t > 1275 && sc !== 'diary') { if (!late++) hit('熄燈後還在活動', at); }
     if (/^寫大兵日記/.test(q.title) && ++diary > 1) hit('日記寫兩次', at);
-    if (q.k === 'ask' && !q.doors && !q.board && !q.zones) { same = q.title === last ? same + 1 : 0; if (same > 2 && !/要去嗎|一片安靜|白的|還有一點|還很多|不通|國軍|候診|看完醫生|一片金星/.test(q.title)) hit('同一題連問四次', at); last = q.title; }
+    if (q.k === 'ask' && !q.doors && !q.board && !q.zones) { same = q.title === last ? same + 1 : 0; if (same > 2 && !/要去嗎|肚子還沒動靜|一片安靜|白的|還有一點|還很多|不通|國軍|候診|看完醫生|一片金星/.test(q.title)) hit('同一題連問四次', at); last = q.title; }
     if (!(me.urge <= me.limit && me.limit <= me.fade)) hit('屎意還沒來就過期', at); if (/^來不及了/.test(q.title)) oops = 1;
     if (q.k === 'ask' && !q.opts.length) hit('沒有選項', at);
+    if (sc === 'paper' && /寫到一半的數獨/.test((q.opts || []).join())) sudo.add(/口袋/.test(q.opts.join()) ? 'p' : 'n'); if (sudo.size > 1) hit('同一天有兩種數獨', at);
+    if (pass && sc === 'meal' && w.t < 700 && !G.trip && G.fed == null) hit('還沒進門就在吃飯', at);
+    if (q.k === 'run' && !(q.to > w.t)) hit('時間長度是零或負的', at); const B = bot(q, w, D, rnd, smart); if (B) { x = g.next(B.v); continue; }
     if (q.k === 'run') { if (!(q.to > w.t)) hit('時間長度是零或負的', at); while (w.t < q.to && !(q.until && q.until())) { if (q.push) w.me.loud = s % 7 === 0; w.step(); } x = g.next(q.btns && q.btns.length && rnd() < .05 ? rnd() * q.btns.length | 0 : undefined); }
-    else { let a = rnd() * q.opts.length | 0; if (smart) { const f = q.opts.findIndex(o => /衝了|就這間|第一張|再擦/.test(o[0])); if (f >= 0) a = f; } x = g.next(q.board ? 0 : q.zones && rnd() < .8 ? 200 + (rnd() * 5 | 0) : a); }
+    else { let a = rnd() * q.opts.length | 0; if (smart) { const f = q.opts.findIndex(o => /衝了|就這間|第一張|再擦/.test(o[0])); if (f >= 0) a = f; } x = g.next(q.board ? 0 : (q.zones || q.dial) && rnd() < .9 ? 200 + (rnd() * (q.rub ? 8 : q.dial ? 31 : 5) | 0) : a); }
   }
   const G = w.g; if (!x.done) hit('停不下來', 'seed ' + s); else { if (!diary) hit('沒寫日記', 'seed ' + s); if (!/^(done|pants|gone|none)$/.test(G.end)) hit('結局不明 ' + G.end, 'seed ' + s);
     if (G.end === 'pants' && !oops) hit('拉在褲子上卻沒有畫面', 'seed ' + s);

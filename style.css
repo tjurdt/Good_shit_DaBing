@@ -98,6 +98,12 @@ button.go{background:var(--ink);color:var(--white)}button.go small{color:#d8cfae
 #gauge.cut i{left:21.5%;width:57%;background:#efe6cb}#gauge.cut i+i{left:40.5%;width:19%;background:#dba42c;border-inline:1.5px solid var(--ink)}#gauge.cut b{width:8px;margin-left:-4px;background:var(--red)}
 #act .press.now{background:#5f6e45;border-color:var(--ink)}#act .press.now::before{background:#3d4a2e}
 #pic [data-z]{cursor:pointer}
+/* 擦刷的透明板、打拍子、連點、拉桿 */
+#rub{position:absolute;inset:0;z-index:1;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#rub[hidden]{display:none}
+#gauge.beat{height:48px}#gauge.beat i{width:38px;margin-left:-19px;top:4px;bottom:4px;background:#efe6cb;border:1.5px solid var(--ink);font:700 24px/36px var(--kai);font-style:normal;text-align:center}#gauge.beat i.ok{background:#5f6e45;color:var(--white)}#gauge.beat i.no{background:var(--red);color:var(--white)}#gauge.beat b{left:18%;width:4px;margin-left:-2px;background:var(--red)}
+#gauge.mash i{left:0;bottom:50%;background:#dba42c}#gauge.mash i+i{top:50%;bottom:0}#gauge.mash i.foe{background:#7d9797}#gauge.mash i.time{background:#b9b38f}#gauge.mash b{inset:0;font:700 18px/31px var(--kai);text-align:center}
+#act .pad{min-height:92px}#act .pad:active{background:var(--ink)}
+.dial{border:1.5px solid var(--ink);background:var(--white);padding:10px 14px;text-align:center}.dial output{display:block;font:700 28px/1.2 var(--kai)}.dial input{width:100%;height:44px;margin:0;accent-color:#b5382a}
 /* 拉屎：按住用力 */
 #pic{position:relative}#pic::after{content:"";position:absolute;inset:0;background:var(--red);opacity:calc(var(--s,0)*.45);pointer-events:none}
 #pic.push svg{animation:shake .12s linear infinite}
