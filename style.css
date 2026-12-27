@@ -87,6 +87,12 @@ button.go{background:var(--ink);color:var(--white)}button.go small{color:#d8cfae
 .hush{border:3px double var(--red);color:var(--red);font:700 24px/1.4 var(--kai);padding:14px;text-align:center}
 #act .hold{min-height:112px;font:700 28px/1.3 var(--kai);background:var(--red);border-color:var(--red);color:var(--white);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #act .hold small{color:var(--paper)}#act .hold.on{background:var(--ink);border-color:var(--ink)}
+/* 節奏條 */
+#gauge{position:relative;height:34px;border:1.5px solid var(--ink);background:var(--white);overflow:hidden}
+#gauge i,#gauge b{position:absolute;top:0;bottom:0}#gauge.wave i{background:#dba42c;border-inline:1.5px solid var(--ink)}#gauge.wave b{left:18%;width:4px;margin-left:-2px;background:var(--ink)}
+#gauge.cut i{left:21.5%;width:57%;background:#efe6cb}#gauge.cut i+i{left:40.5%;width:19%;background:#dba42c;border-inline:1.5px solid var(--ink)}#gauge.cut b{width:8px;margin-left:-4px;background:var(--red)}
+#act .press.now{background:#5f6e45;border-color:var(--ink)}#act .press.now::before{background:#3d4a2e}
+#pic [data-z]{cursor:pointer}
 /* 拉屎：按住用力 */
 #pic{position:relative}#pic::after{content:"";position:absolute;inset:0;background:var(--red);opacity:calc(var(--s,0)*.45);pointer-events:none}
 #pic.push svg{animation:shake .12s linear infinite}

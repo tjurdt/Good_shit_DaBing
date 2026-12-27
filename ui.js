@@ -23,12 +23,12 @@
   const daily = () => { const x = json('goshday'); return x && x.d === today() ? x : null; };
 
   // 首頁有兩面：今天的每日一屎（還沒玩時）、自由練習
-  let view = ''; const saved = () => { const x = json('goshrun'); return x && x.d === today() && !daily() ? x.t : null; };
+  let view = ''; const saved = () => { const x = json('goshrun'); return x && x.v === 2 && x.d === today() && !daily() ? x.t : null; }; // v：day.js 的選項順序大改就加一，舊的帶子不能重播
   function intro(v) {
     const d = daily(); view = d ? 'free' : v || 'daily';
     if (view === 'daily') { C = Day.deal(+today().replace(/-/g, '')); C.daily = today(); } else { C = Day.deal(1 + (Math.random() * 1e9 | 0)); C.days = rec.days || 2; } Art.setOwn(rec.gr || ''); $('cover').innerHTML = Art.card(idOf(C));
     C.debt = !!rec.debt && view === 'free'; const got0 = ITEMS.filter(x => rec.xp >= x[2]), keep = store.get('goshitem'); C.job = Day.mission(C);
-    const items = [`${C.days < 2 ? '台端昨天才拉過' : `台端已 ${C.days} 天沒大`}，研判為${C.kind}，${C.note}。`, `隨身衛生紙 ${C.paper} 張，用完不補。`, `今日${C.plan}${C.gun ? '' : '，不用取槍'}${C.rain ? '，有雨' : ''}。`, `附帶任務：${C.job[0]}。`]; if (C.debt) items.push('昨日廁所遭炸，班長仍在追查。');
+    const items = [`${C.days < 2 ? '台端昨天才拉過' : `台端已 ${C.days} 天沒大`}，研判為${C.kind}，${C.note}。`, `隨身衛生紙 ${C.paper} 張，用完不補。${C.smoke ? '菸一包，沒有火。' : ''}`, `今日${C.plan}${C.gun ? '' : '，不用取槍'}${C.rain ? '，有雨' : ''}。`, `附帶任務：${C.job[0]}。`]; if (C.debt) items.push('昨日廁所遭炸，班長仍在追查。');
     $('doc').innerHTML = `<dt>受文者：</dt><dd>${C.co}連${Day.say(C.no)}</dd><dt>主　旨：</dt><dd>今日內順利拉出來，請查照。</dd><dt>說　明：</dt><dd></dd><dd style="grid-column:1/-1"><ol>${items.map((x, i) => `<li><span>${CN[i]}、</span><span>${x}</span></li>`).join('')}</ol></dd>`;
     $('item').innerHTML = ITEMS.map(x => got0.includes(x) ? `<option value="${x[0]}">${x[1]}</option>` : `<option disabled>${RANK[rankOf(x[2])][1]}才有</option>`).join(''); $('item').value = got0.some(x => x[0] === keep) ? keep : 'paper';
     $('bag').hidden = view === 'daily'; const k = rankOf(rec.xp), nx = RANK[k + 1]; $('rank').innerHTML = `<b>${RANK[k][1]}</b><div><i style="width:${nx ? (rec.xp - RANK[k][0]) / (nx[0] - RANK[k][0]) * 100 : 100}%"></i></div><span>${nx ? `再 ${nx[0] - rec.xp} 點升${nx[1]}` : '全連最強'}</span>`;
@@ -72,8 +72,8 @@
   // 綽號的照片：條件第一次成立的那個畫面。一開始就成立的不算，結算時改用成果圖
   const watch = q => { const start = !snaps['']; snaps[''] = 1; for (const z of Day.NICK) if (!(z[0] in snaps)) { let y = false; try { y = z[2](W.g); } catch (e) {} if (y) snaps[z[0]] = start ? null : snap(q); } };
   function feed(v) {
-    if (v != null && Q) { const o = (Q.opts || Q.btns || [])[v], n = o ? o[0] : ''; if (/放個屁|不管了|用力！|蓋過去/.test(n) || Q.clench) Snd.play('fart'); else if (/按下沖水|再沖一次|提水沖/.test(n)) Snd.play('flush'); }
-    tape.push(v ?? -1); if (mode === 'daily') store.set('goshrun', JSON.stringify({ d: C.daily, t: tape })); const x = G.next(v); shown = 0; held = false; if (x.done) { Q = null; end(x.value); return; } Q = x.value; acc = 0; born = performance.now(); ui();
+    if (v != null && Q) { const o = (Q.opts || Q.btns || [])[v], n = o ? o[0] : ''; if (/放個屁|不管了|用力！|蓋過去/.test(n) || Q.clench) Snd.play('fart'); else if (Q.aim) Snd.play(Q.aim.k === 'shot' ? 'shot' : 'plop'); else if (/按下沖水|再沖一次|提水沖/.test(n)) Snd.play('flush'); }
+    tape.push(v ?? -1); if (mode === 'daily') store.set('goshrun', JSON.stringify({ d: C.daily, v: 2, t: tape })); const x = G.next(v); shown = 0; held = false; if (x.done) { Q = null; end(x.value); return; } Q = x.value; acc = 0; born = performance.now(); ui();
   }
   const pickOpt = (q, i, wait = 250) => { if (Q === q && performance.now() - born > wait) feed(i); };
 
@@ -88,12 +88,13 @@
     const o = q.k === 'ask' ? q.opts : q.btns || [], me = W.me, act = $('act');
     const jk = Jokes.line(q, W.place, (W.t - me.urge) / (me.limit - me.urge)); q.joke = jk;
     $('game').classList.toggle('still', !!q.still); $('set').hidden = !!(q.still || q.clench);
-    $('msg').innerHTML = (q.alert ? `<div class="alert">通報：${q.alert}</div>` : '') + (q.stool ? `<b class="t">${q.stool.half ? '上半場' : '今日'}成果：${q.stool.shape}，${q.stool.size}</b><dl class="st">${[['顏色', q.stool.col], ['量', `約 ${q.stool.g} 公克`], ['質地', q.stool.feel], ['形狀', `${q.stool.shape}（第 ${q.stool.k} 型）`]].map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>`
+    $('msg').innerHTML = (q.alert ? `<div class="alert">通報：${q.alert}</div>` : '') + (q.stool ? `<b class="t">${q.stool.half ? '上半場' : '今日'}成果：${q.stool.shape}，${q.stool.size}</b><dl class="st">${[['顏色', q.stool.col], ['量', `約 ${q.stool.g} 公克`], ['質地', `${q.stool.feel}（${q.stool.k} 型）`], [W.g.wild ? '落地' : '落水', `${q.stool.p.length} ${q.stool.k > 5 ? '波' : '次'}`]].map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>`
       : `<b class="t">${q.title}</b>${q.text || ''}${jk ? `<p class="jk">${jk}</p>` : ''}`);
     $('strip').innerHTML = $('goban').innerHTML = ''; $('pic').hidden = !!q.board; if (q.board) board(q);
     if (q.still) { act.className = ''; act.innerHTML = '<div class="hush">立正！不要碰螢幕</div>'; }
     else if (q.clench) clench(q, act);
-    else if (q.push) { if (!pushing) press(act); }
+    else if (q.push) { if (!pushing) press(act); act.querySelector('.pose').lastElementChild.textContent = '現在：' + q.pose; }
+    else if (q.aim) { act.className = ''; act.innerHTML = `<button class="hold"><span>${o[0][0]}</span></button>`; act.firstElementChild.onpointerdown = act.firstElementChild.onclick = () => pickOpt(q, 0); }
     else {
       const quiz = /精神答數|槍號！/.test(q.title), grid = q.doors || /多拿|再加/.test(q.title), solo = o.length === 1 && q.k === 'ask';
       act.className = grid ? 'g2' : solo || q.k === 'run' ? '' : 'li';
@@ -105,7 +106,7 @@
     $('pic').classList.toggle('short', !!q.doors || q.k === 'ask' && o.length > 3);
     if (q.alert) { Snd.play('knock'); Snd.buzz([120, 60, 120]); }
     if (/哨音|哨子/.test(q.title)) Snd.play('whistle'); else if (/敲門|叩、叩|砰/.test(q.title)) { Snd.play('knock'); Snd.buzz([60, 80, 60]); } else if (W.scene && W.scene.type === 'sgt') Snd.buzz(60);
-    draw(); spot(q); watch(q); if (q.sfx) { Snd.play(q.sfx); Snd.buzz(q.sfx === 'plop' ? 40 : [30, 30, 60]); }
+    gauge(q); draw(); if (q.zones) zones(q); spot(q); watch(q); if (q.sfx) { Snd.play(q.sfx); Snd.buzz(q.sfx === 'plop' ? 40 : [30, 30, 60]); }
     if (q.pop) { const p = document.createElement('div'); p.className = 'pop'; p.setAttribute('aria-hidden', 'true'); p.textContent = q.pop; $('pic').append(p); setTimeout(() => p.remove(), 1400); }
   }
   // 五子棋：點格子回傳 200＋格號
@@ -113,6 +114,15 @@
     $('goban').innerHTML = q.board.A.map((c, i) => `<button class="${['', 'b', 'w'][c]} ${i === q.board.last ? 'last' : ''}" ${c || q.opts.length < 2 ? 'disabled' : ''} aria-label="第 ${(i / 9 | 0) + 1} 行第 ${i % 9 + 1} 格${['', '，黑', '，白'][c]}">${c ? '<i></i>' : ''}</button>`).join('');
     [...$('goban').children].forEach((b, i) => b.onclick = () => pickOpt(q, 200 + i, 120));
   }
+  // 髮婆：點頭上的位置，回傳 200＋位置
+  function zones(q) { $('pic').querySelectorAll('[data-z]').forEach(e => { e.onclick = () => pickOpt(q, 200 + +e.dataset.z, 80); e.onkeydown = k => { if (k.key === ' ' || k.key === 'Enter') { k.preventDefault(); e.onclick(); } }; }); }
+  // 節奏條：拉屎時色塊從右邊滑過來，碰到黑線就是腸子在幫忙；收尾時是來回跑的指針
+  const SPAN = 6, LINE = 18; // 條子上看得到幾分鐘、黑線在百分之幾
+  function gauge(q) { const g = $('gauge'), k = q.push ? 'wave' : q.aim && q.aim.k === 'cut' ? 'cut' : ''; g.hidden = !k; if (g.className === k) return; g.className = k; g.innerHTML = k === 'wave' ? '<i></i><i></i><i></i><i></i><b></b>' : k ? '<i></i><i></i><b></b>' : ''; }
+  function slide() { const q = Q, t = W.t + (q.k === 'run' ? Math.min(acc, Day.DT) : 0), g = $('gauge'), m = W.me;
+    if (q.push && m.wp) { const n = Math.floor((t - m.w0) / m.wp); [...g.children].slice(0, 4).forEach((e, i) => { e.style.left = LINE + (m.w0 + (n + i) * m.wp - t) / SPAN * 100 + '%'; e.style.width = 125 / SPAN + '%'; });
+      const b = $('act').querySelector('.press'), on = W.wave(t), s = m.loud ? on ? '嗯——！' : '白用力，快放開' : on ? '就是現在，按住！' : '等它來，先放開'; if (b) { b.classList.toggle('now', on); if (b.firstElementChild.textContent !== s) b.firstElementChild.textContent = s; } }
+    if (q.aim) { const P = q.aim.p, f = (t - q.aim.t) / Day.DT, i = Math.max(0, Math.min(P.length - 2, Math.floor(f))), k = Math.min(1, f - i), [x, y] = [0, 1].map(j => P[i][j] + (P[i + 1][j] - P[i][j]) * k); if (q.aim.k === 'cut') g.lastElementChild.style.left = 50 + x * 9.500 + '%'; else if ($('sight')) $('sight').setAttribute('transform', `translate(${(180 + x * 15).toFixed(1)} ${(134 + y * 15).toFixed(1)})`); } }
   // 廁所平面圖：上排 1～8，下排 9～15，中間是走廊
   function plan(q) {
     const s = W.scene, cell = (k, i) => `<button class="${i < 8 ? 'up' : 'dn'} ${i === s.pos ? 'cur' : k == null ? '' : typeof k === 'number' ? 'ok' : 'off'}" ${i === s.pos ? 'disabled' : ''} aria-label="第 ${i + 1} 間">${i + 1}<small>${i === s.pos ? '你' : k == null ? '？' : k === 'busy' ? '有人' : k === 'dead' ? '壞' : k === 'shut' ? '封' : (W.st[i].squat ? '蹲' : '坐') + ['淨', '水', '尿', '髒', '炸', '炸', '爆'][k]}</small></button>`;
@@ -121,9 +131,10 @@
   }
   // 用力：按住 me.loud 就是 true。節拍換畫面時按鈕不重建，手指不用放開
   function press(act) {
-    act.className = ''; act.innerHTML = '<button class="hold press"><span>按住用力</span><small>按太久會出事</small></button><button>提早收工</button>'; const [b, stop] = act.children, set = v => { if (!Q || !Q.push) v = false; W.me.loud = v; b.classList.toggle('on', v); b.firstElementChild.textContent = v ? '嗯——！' : '按住用力'; };
+    act.className = 'g2'; act.innerHTML = '<button class="hold press w"><span>按住用力</span><small>色塊碰到黑線再按</small></button><button class="pose"><span>換姿勢</span><small></small></button><button>提早收工</button>'; const [b, pose, stop] = act.children, set = v => { if (!Q || !Q.push) v = false; W.me.loud = v; b.classList.toggle('on', v); };
     b.onpointerdown = e => { try { b.setPointerCapture(e.pointerId); } catch (x) {} set(true); Snd.buzz(20); }; b.onpointerup = b.onpointercancel = b.onblur = () => set(false); b.oncontextmenu = e => e.preventDefault();
     b.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); set(true); } }; b.onkeyup = () => set(false);
+    pose.onclick = () => { if (Q && Q.push) feed(2); };
     stop.onclick = () => { if (Q && Q.push) feed(0); };
   }
   // 夾緊：按住才會走時間，放開就漏
@@ -151,6 +162,7 @@
     const [a, b] = $('ut').children; a.textContent = did ? '一身輕' : u <= 0 ? '還沒有屎意' : u < .4 ? '有點感覺' : u < .7 ? '想拉' : u < 1 ? '快憋不住了' : '超過極限！'; b.textContent = !did && u > 0 && u < 1 ? `還能憋約 ${Math.max(5, Math.round((m.limit - t) / 10) * 10)} 分鐘` : '';
     if (sig !== s) { sig = s; $('pic').innerHTML = ['class', 'barrack', 'tent', 'armory', 'pt', 'clean'].includes(s.type) && !C.rain ? (cache[s.type] ??= Art.draw(s)) : Art.draw(s, C.rain); }
     const strain = Q && Q.push ? Math.min(1, m.strain || 0) : 0; $('pic').style.setProperty('--s', strain); $('act').style.setProperty('--s', strain); $('pic').classList.toggle('push', !!(Q && Q.push && m.loud));
+    if (Q && (Q.push || Q.aim)) slide();
     if ($('pb')) { const p = Math.min(1, m.prog / m.dur); $('pb').setAttribute('width', 128 * p); $('pt').textContent = Math.floor(p * 100) + '%'; }
   }
 
@@ -171,7 +183,7 @@
     const now = rankOf(rec.xp), gift = ITEMS.find(x => x[2] && rankOf(x[2]) > was && rankOf(x[2]) <= now); $('job').innerHTML = `附帶任務「${C.job[0]}」：${done ? '完成' : '沒完成'}。` + (mode === 'daily' ? `戰功 +${won}。` : '練習不算戰功。') + (now > was ? `<br><b>升官！現在是${RANK[now][1]}。</b>${gift ? `口袋多了：${gift[1]}。` : ''}` : '') + (real && mode === 'free' && g.debt ? '<br>廁所的事還沒完，明天見。' : '');
     $('wit').textContent = g.wit ? `今天看過你出糗的人：${g.wit >= 200 ? '兩個連，兩百人' : g.wit >= 100 ? '全連一百人，一個都沒漏' : g.wit + ' 人'}` : '今天沒有人看到你出糗，恭喜。';
     $('parts').innerHTML = (r.parts || []).map(p => `<div class="pt"><span>${p[0]}</span><div><i style="width:${p[1] / p[2] * 100}%"></i></div><span>${p[1]}/${p[2]}</span></div>`).join('') + (r.bonus ? `<p><b>加分 +${r.bonus}</b>：用到你喜歡的${r.fav}馬桶。</p>` : '');
-    $('ost').innerHTML = ok ? [['形狀', s.shape], ['顏色', s.col], ['量', `約 ${s.g} 公克`], ['擦了', g.used + ' 張']].map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('') : '';
+    $('ost').innerHTML = ok ? [['形狀', s.shape], ['顏色', s.col], ['量', `約 ${s.g} 公克`], ['擦了', g.used + ' 張'], [g.wild ? '落地' : '落水', `${s.p.length} ${s.k > 5 ? '波' : '次'}`]].map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('') : '';
     const uq = a => [...new Set(a)]; $('gb').innerHTML = [g.bad.length ? '<b>今天的意外：</b>' + uq(g.bad.map(x => x[0])).join('、') + '。' : '', g.good.length ? '<b>今天的好事：</b>' + uq(g.good).join('、') + '。' : ''].filter(Boolean).join('<br>');
     const top = Day.high(g, 4), pg = g.page; $('page').hidden = !pg; if (pg) { $('page').firstElementChild.textContent = pg.text; $('page').lastElementChild.textContent = '輔導長：' + pg.re; }
     $('log').innerHTML = g.log.map(x => `<li class="${top.includes(x) ? 'hot' : ''}"><time>${hm(x[0])}</time><span>${x[1]}</span></li>`).join('');
