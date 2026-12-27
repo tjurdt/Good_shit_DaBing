@@ -20,6 +20,8 @@ for (let s = 1; s <= N; s++) {
     if (G.end && !/^(diary|oops)$/.test(sc)) hit('一天結束了還有畫面', at);
     if (q.stool) { if (q.stool.half) half++; else over = 1; } if (half > 1) hit('上半場出現兩次', at);
     if (pass) { if (me.state !== 'none' || w.queue.includes(me)) hit('人還在廁所，時間卻照課表走', at); if (w.lim != null) hit('倒數沒有關掉', at); if (G.stool) hit('已經拉完，還在跑課表', at); }
+    if (/^(range|lane|target|dryrun)$/.test(sc) && ![1, 2].includes(c.type)) hit('沒有要打靶卻在靶場', at);
+    if (pass && outside && c.type < 3 && sc === 'march') hit('打靶打到一半變成行軍', at);
     if (pass && outside && !/^(march|range|sardine|bush)$/.test(sc)) hit('人在外面，畫面在營區', at);
     if (pass && !outside && /^(march|range)$/.test(sc) && c.type && !/進餐廳|帶隊/.test(w.place)) hit('人在營區，畫面在外面', at);
     if (pass && /^(hall|stall|sink|flush|bowl|paper)$/.test(sc)) hit('上課畫面停在廁所', at);
