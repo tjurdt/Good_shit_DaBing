@@ -52,7 +52,7 @@
 <section id="game" hidden>
   <div id="hud"><div id="clock"></div><div id="place"></div><div id="tp"></div>
     <div class="tr"><i id="bar"></i></div><div id="ut"><span></span><span></span></div></div>
-  <div class="stage"><div class="pic" id="pic"></div><div id="rub" hidden></div><button id="cam" aria-label="截圖分享" title="截圖分享（S）"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9h6l3-4h8l3 4h6v17H3z"/><circle cx="16" cy="17" r="5.500"/></svg></button></div><div id="toast" role="status"></div>
+  <div class="stage"><div class="pic" id="pic"></div><div id="rub" hidden></div><div id="note" role="status" hidden></div><button id="cam" aria-label="截圖分享" title="截圖分享（S）"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9h6l3-4h8l3 4h6v17H3z"/><circle cx="16" cy="17" r="5.500"/></svg></button></div><div id="toast" role="status"></div>
   <div class="p"><div id="msg" aria-live="polite"></div><div id="gauge" hidden aria-hidden="true"></div><div id="strip"></div><div id="goban"></div><div id="act"></div>
     <div class="set" id="set"><button id="auto"></button><button id="snd"></button></div></div>
 </section>
@@ -71,7 +71,7 @@
   </div>
 </section>
 
-<dialog id="nicks" class="list" aria-labelledby="nt"><button class="x" aria-label="關閉">✕</button><div class="p"><h2 id="nt"></h2><ul id="patches"></ul></div></dialog>
+<dialog id="nicks" class="list" aria-labelledby="nt"><button class="x" aria-label="關閉">✕</button><div class="p"><h2 id="nt"></h2><div id="patches"></div></div></dialog>
 <dialog id="evs" class="list" aria-labelledby="et"><button class="x" aria-label="關閉">✕</button><div class="p"><h2 id="et"></h2><div id="evlist"></div></div></dialog>
 
 <dialog id="pop" aria-labelledby="pn"><button id="px" aria-label="關閉">✕</button>

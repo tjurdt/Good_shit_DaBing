@@ -24,7 +24,7 @@ button.go{background:var(--ink);color:var(--white)}button.go small{color:#d8cfae
 /* 開場：公文 */
 .doc{margin:0;border-block:3px double var(--ink);padding:8px 0;font:400 17px/1.6 var(--kai);display:grid;grid-template-columns:auto 1fr;gap:2px 6px}
 .doc dt{font-weight:700}.doc dd{margin:0}.doc ol{margin:0;padding:0;list-style:none}.doc li{display:grid;grid-template-columns:2em 1fr}
-#patches{list-style:none;margin:0;padding:4px 0 8px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#patches h3{font:700 16px/1.4 var(--kai);margin:8px 0 0}#patches ul{list-style:none;margin:0;padding:4px 0 8px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #patches li,#patches button{width:100%;border:1.5px solid var(--ink);background:#c9c6ba;color:var(--ink);font:700 16px/1.25 var(--kai);min-height:44px;display:grid;place-items:center;text-align:center;padding:4px}
 #patches li:has(button){display:block;padding:0;border:0}#patches button.gold,#evlist button.gold{background:#dba42c;border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--white)}
 #patches li.no{background:none;border:1.5px dashed var(--line);color:var(--mute)}
@@ -61,6 +61,12 @@ button.go{background:var(--ink);color:var(--white)}button.go small{color:#d8cfae
 .stage{position:relative}#cam{position:absolute;z-index:2;top:6px;right:6px;width:44px;height:44px;min-height:0;padding:7px;border-width:1.5px}#cam svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.400;stroke-linejoin:round}
 #cam:disabled{background:var(--ink);color:var(--white)}.stage:has(#pic[hidden]){height:56px}#game.still #cam,#game.grip #cam{display:none}
 #toast{position:fixed;z-index:9;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--white);font:700 17px/1.4 var(--kai);padding:8px 16px;white-space:nowrap}#toast:empty{display:none}
+
+/* 事件星等、綽號褒貶、解鎖通知 */
+.star{font:700 .8em/1 "Noto Sans TC","PingFang TC",sans-serif;letter-spacing:-.08em;margin-left:3px;white-space:nowrap}
+.tier{display:inline-block;font:700 15px/1.3 var(--kai);padding:1px 8px;margin-right:6px;border:1.5px solid var(--ink);background:var(--white);color:var(--ink);vertical-align:1px}.tier.t0{background:var(--ink);color:#f0be4a}.tier.t1{background:var(--ink);color:var(--white)}.tier.t2{background:#5f6e45;color:var(--white)}.tier.t4{background:#74481f;color:var(--white)}
+#note{position:absolute;z-index:2;left:6px;top:6px;max-width:calc(100% - 62px);padding:3px 10px 4px;border:1.5px solid var(--ink);background:var(--white);pointer-events:none;animation:note .25s steps(4)}#note small{display:block;font-size:12px;line-height:1.3}#note b{font:700 18px/1.25 var(--kai)}#note .star{font-size:14px;margin-left:6px}#note.gold{background:#dba42c}#note.rare{border:4px double var(--ink)}
+@keyframes note{0%{transform:translateX(-110%)}100%{transform:none}}
 
 /* 遊戲 */
 #hud{display:grid;grid-template-columns:auto 1fr auto;column-gap:12px;align-items:end;padding:8px 16px}

@@ -3,7 +3,7 @@ const Share = (() => {
   const INK = '#23241c', RED = '#a93125', MUTE = '#5c573f', KAI = '"LXGW WenKai TC","BiauKai","DFKai-SB","標楷體",serif', URL_TEXT = 'tjurdt.github.io/Good_shit_DaBing';
   const image = svg => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null);
     i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="840" font-family="\'Noto Sans TC\',\'PingFang TC\',\'Microsoft JhengHei\',sans-serif" ').replace('>', () => '>' + Art.defs)); });
-  // d：{ svg, title, day, lead, nick, desc, total, stamp, stool, top: [[時間, 大事]], page: 日記, re: 批示 }
+  // d：{ svg, title, day, lead, nick, desc, tier, total, stamp, stool, top: [[時間, 大事]], page: 日記, re: 批示 }
   async function render(d) {
     const words = Object.values(d).filter(x => typeof x === 'string' && !x.startsWith('<')).join('') + d.top.flat().join('') + '今日大事大兵日記拉屎滿意度「」步兵連大便強' + d.total;
     try { await Promise.race([Promise.all([400, 700].map(w => document.fonts.load(`${w} 60px "LXGW WenKai TC"`, words))), new Promise(r => setTimeout(r, 4000))]); } catch (e) {}
@@ -19,7 +19,7 @@ const Share = (() => {
     x.strokeStyle = INK; x.lineWidth = 4; x.strokeRect(40, 630, 1000, 610); x.lineWidth = 2; x.strokeRect(52, 642, 976, 586);
     text(d.title, 540, 724, 64, INK, 'center'); x.fillRect(90, 756, 900, 2);
     text(d.day, 90, 812, 34, MUTE, 'left', 400); text(d.lead, 90, 872, 38, MUTE, 'left', 400);
-    text(`「${d.nick}」`, 62, 982, 106); text(d.desc + '。', 90, 1048, 40, INK, 'left', 400, 900);
+    text(`「${d.nick}」`, 62, 982, 106); x.font = `700 36px ${KAI}`; const tw = x.measureText(d.tier).width + 28; x.fillStyle = INK; x.fillRect(90, 1010, tw, 52); text(d.tier, 104, 1049, 36, '#fbf8ec'); text(d.desc + '。', 106 + tw, 1048, 40, INK, 'left', 400, 900 - tw);
     text(String(d.total), 90, 1192, 130); const w = x.measureText(String(d.total)).width; text('拉屎滿意度', 110 + w, 1188, 38, MUTE, 'left', 400);
     if (d.stool) text(d.stool, 110 + w, 1140, 34, MUTE, 'left', 400, 420);
     x.save(); x.translate(870, 1140); x.rotate(-.16); x.font = `700 84px ${KAI}`; const sw = x.measureText(d.stamp).width; x.strokeStyle = RED; x.lineWidth = 9; x.strokeRect(-sw / 2 - 24, -72, sw + 48, 112); text(d.stamp, 0, 14, 84, RED, 'center'); x.restore();
