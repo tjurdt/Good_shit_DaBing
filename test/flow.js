@@ -12,7 +12,7 @@ for (let s = 1; s <= N; s++) {
     const q = x.value, me = w.me, G = w.g, sc = (w.scene || {}).type, T = q.title + ' ' + (q.text || ''), at = `seed ${s} ${hm(w.t)} [${w.place}|${sc}] ${q.title}  ←  ${trail.slice(-3).join(' ← ')}`;
     trail.push(hm(w.t) + ' ' + q.title);
     if (G.sits !== sit) { sit = G.sits; cnt = 0; } cnt += q.drop || 0;
-    if (q.stool && !G.wild && q.stool.p.length !== cnt + (q.stool.half || !G.first ? 0 : G.first.S.p.length)) hit('掉下來的次數跟成果不一樣', at + ' ' + q.stool.p + ' ' + cnt);
+    if (q.stool && q.stool.p.length !== cnt + (q.stool.half || !G.first ? 0 : G.first.S.p.length)) hit('掉下來的次數跟成果不一樣', at + ' ' + q.stool.p + ' ' + cnt);
     if (w.t < t0 - .01) hit('時間倒退', at); t0 = w.t;
     if (/undefined|NaN|null|剩 -|剩 0 分鐘|還有 -|還有 0 分鐘/.test(T + (q.opts || []).join())) hit('文字壞掉', at);
     const pass = q.k === 'run' && q.tap && [45, 24].includes(q.speed), outside = (c.type % 2 ? w.t >= 490 && w.t < 690 : c.type ? w.t >= 810 && w.t < 990 : false) && !(w.t < G.trip);
