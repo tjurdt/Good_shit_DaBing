@@ -23,7 +23,7 @@
   const daily = () => { const x = json('goshday'); return x && x.d === today() ? x : null; };
 
   // 首頁有兩面：今天的每日一屎（還沒玩時）、自由練習
-  let view = ''; const saved = () => { const x = json('goshrun'); return x && x.v === 5 && x.d === today() && !daily() ? x.t : null; }; // v：day.js 的選項順序大改就加一，舊的帶子不能重播
+  let view = ''; const saved = () => { const x = json('goshrun'); return x && x.v === 6 && x.d === today() && !daily() ? x.t : null; }; // v：day.js 的選項順序大改就加一，舊的帶子不能重播
   function intro(v) {
     const d = daily(); view = d ? 'free' : v || 'daily';
     if (view === 'daily') { C = Day.deal(+today().replace(/-/g, '')); C.daily = today(); } else { C = Day.deal(1 + (Math.random() * 1e9 | 0)); C.days = rec.days || 2; } Art.setOwn(rec.gr || ''); $('cover').innerHTML = Art.card(idOf(C));
@@ -73,7 +73,7 @@
   const watch = q => { const start = !snaps['']; snaps[''] = 1; for (const z of Day.NICK) if (!(z[0] in snaps)) { let y = false; try { y = z[2](W.g); } catch (e) {} if (y) snaps[z[0]] = start ? null : snap(q); } };
   function feed(v) {
     if (v != null && Q) { const o = (Q.opts || Q.btns || [])[v], n = o ? o[0] : ''; if (/放個屁|不管了|用力！|蓋過去/.test(n) || Q.clench) Snd.play('fart'); else if (Q.aim) Snd.play(Q.aim.k === 'shot' ? 'shot' : Q.aim.snd || 'plop'); else if (Q.rub && v >= 200) Snd.play('scrub'); else if (Q.mash || Q.beat) Snd.buzz(15); else if (Q.zones && v >= 200) Snd.play('step'); else if (/按下沖水|再沖一次|提水沖/.test(n)) Snd.play('flush'); }
-    tape.push(v ?? -1); if (mode === 'daily') store.set('goshrun', JSON.stringify({ d: C.daily, v: 5, t: tape })); const quick = q => q && (q.mash || q.beat), was = quick(Q), x = G.next(v); shown = 0; held = false; if (x.done) { Q = null; end(x.value); return; } Q = x.value; if (!was || !quick(Q)) { acc = 0; tock = -1; } born = performance.now() + (was && !quick(Q) ? 600 : 0); ui(); // 連點和打拍子不能把時間歸零；剛連點完要擋一下，免得多按的那幾下選到下一題
+    tape.push(v ?? -1); if (mode === 'daily') store.set('goshrun', JSON.stringify({ d: C.daily, v: 6, t: tape })); const quick = q => q && (q.mash || q.beat), was = quick(Q), x = G.next(v); shown = 0; held = false; if (x.done) { Q = null; end(x.value); return; } Q = x.value; if (!was || !quick(Q)) { acc = 0; tock = -1; } born = performance.now() + (was && !quick(Q) ? 600 : 0); ui(); // 連點和打拍子不能把時間歸零；剛連點完要擋一下，免得多按的那幾下選到下一題
   }
   let tock = -1;
   const pickOpt = (q, i, wait = 250) => { if (Q === q && performance.now() - born > wait) feed(i); };
