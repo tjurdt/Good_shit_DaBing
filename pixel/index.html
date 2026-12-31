@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>衝廁所像素試作</title>
+<meta name="claude:search" content="俯視角像素小遊戲試作。玩家用搖桿或方向鍵操控一個大頭新兵，在下課時間內回寢室拿衛生紙、躲開巡邏班長、在十五間廁所裡一間一間推門，找到能用的馬桶。畫面是軍綠色營區，風格類似俯視角像素動作遊戲。">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:#1d2118;color:#f3ecd2;font:16px/1.45 "LXGW WenKai TC","BiauKai","DFKai-SB",serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+main{height:100%;max-width:520px;margin:auto;display:grid;grid-template-rows:auto 1fr}
+header{padding:10px 16px 8px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center}
+h1{font-size:20px;line-height:1.2;margin:0;grid-column:1/-1;font-weight:700;display:flex;justify-content:space-between}
+.b{height:14px;border:2px solid #f3ecd2;background:#0c0e0a}.b i{display:block;height:100%;width:100%}
+#tm{background:#e0b13a}#pp{background:#a2622f;width:0}
+#stage{position:relative;overflow:hidden;background:#3c4a2a;border-top:3px solid #0c0e0a}
+canvas{display:block;image-rendering:pixelated;width:100%;height:100%}
+.say,.sign{position:absolute;white-space:nowrap;pointer-events:none}
+.say{transform:translate(-50%,-100%);background:#fffaf0;color:#23241c;border:2px solid #23241c;padding:1px 8px;font-size:15px}
+.say.red{background:#b5382a;color:#fffaf0}
+.sign{transform:translate(-50%,-50%);font-size:14px;line-height:1.3;padding:0 6px;background:#23241c;color:#fffaf0}.sign.me{background:#b5382a}
+#stick{position:absolute;width:104px;height:104px;margin:-52px 0 0 -52px;border:3px solid #fffaf088;border-radius:50%;pointer-events:none}#stick i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:#fffaf0cc}
+#end{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;background:#1d2118dd;padding:20px}
+#end b{font-size:34px;line-height:1.15}#end p{margin:0;max-width:19em;font-size:17px}
+button{font:inherit;font-size:20px;min-height:52px;padding:8px 30px;background:#b5382a;color:#fffaf0;border:3px solid #fffaf0;cursor:pointer}button:focus-visible{outline:3px solid #e0b13a;outline-offset:3px}
+[hidden]{display:none!important}
+</style></head><body><main>
+<header><h1><span>下課了，衝廁所！</span><span id="pa"></span></h1><span>下課</span><div class="b"><i id="tm"></i></div><span>便意</span><div class="b"><i id="pp"></i></div></header>
+<div id="stage"><canvas id="c"></canvas><div id="signs"></div><div id="says"></div><div id="stick" hidden><i></i></div>
+<div id="end"><b id="et">像素試作二</b><p id="ex">按住畫面拖曳就能跑（電腦用方向鍵）。門、櫃子、床，都是往它走過去、頂住一下。十五間廁所，推開才知道裡面有什麼。</p><button id="go">解散！</button></div></div>
+</main><script>{
+const $ = i => document.getElementById(i), cv = $('c'), x = cv.getContext('2d'), W = 892, H = 350;
+const rnd = n => Math.random() * n | 0, pick = a => a[rnd(a.length)], clamp = (v, m, M) => Math.max(m, Math.min(M, v));
+
+// ───── 小人：字元對顏色，一格一個像素 ─────
+const P = { K: '#20211a', G: '#8b9c5c', D: '#55683a', L: '#a9b877', S: '#ecb98a', s: '#cf9266', P: '#e58a70', B: '#27489b', W: '#fffaf0', N: '#3f9a5a', R: '#c23a2b', Y: '#e9b93c', E: '#20211a', H: '#6b5136', b: '#34302a' };
+const HEAD = ['....KKKKKKKK....', '...KGGDDGLLGK...', '..KGDDGGGGLLGK..', '..KGDGGBBGGDGK..', '..KGGGBWWBGDDK..', '.KDDDDDDDDDDDDK.', '.KKSSSSSSSSSSKK.', '.KSSSSSSSSSSSSK.', '.KSSSESSSSESSSK.', '.KSSSESSSSESSSK.', '.KSPSSSSSSSSPSK.', '..KsSSSssSSSsK..', '...KKssssssKK...'];
+const BACK = ['....KKKKKKKK....', '...KGGDDGLLGK...', '..KGDDGGGGLLGK..', '..KGDGGGGGGDGK..', '..KGGDDGGGGDDK..', '.KDDDDDDDDDDDDK.', '.KKHHHHHHHHHHKK.', '.KSHHHHHHHHHHSK.', '.KSsHHHHHHHHsSK.', '.KSSssHHHHssSSK.', '.KsSSSSSSSSSSsK.', '..KsSSSSSSSSsK..', '...KKssssssKK...'];
+const SIDE = HEAD.map((r, i) => i === 8 || i === 9 ? '.KSSSSSSESSSEKK.' : i === 3 ? '..KGDGGGGBBDGK..' : i === 4 ? '..KGGGGGBWWBDK..' : i === 10 ? '.KSSSPSSSSSSPK..' : r);
+const BODY = ['..KGGKKKKKKGGK..', '..KGDGGKGBBGDK..', '..KSGGDKGNNGSK..', '...KKGGGGDGKK...'], BB = ['..KGGKKKKKKGGK..', '..KGDGGGDGGGDK..', '..KSGGDDGGGGSK..', '...KKGGGGDGKK...'];
+const LEG = [['...KDDKKKKDDK...', '...KbbK..KbbK...', '...KKKK..KKKK...'], ['...KDDKKKKDDK...', '...KKKK..KbbK...', '.........KKKK...'], ['...KDDKKKKDDK...', '...KbbK..KKKK...', '...KKKK.........']];
+const mk = (rows, map = {}, flip) => { const c = document.createElement('canvas'); c.width = 16; c.height = rows.length; const g = c.getContext('2d'); rows.forEach((r, y) => [...r].forEach((k, i) => { if (k === '.') return; g.fillStyle = map[k] || P[k]; g.fillRect(flip ? 15 - i : i, y, 1, 1); })); return c; };
+const sash = B => B.map((r, y) => [...r].map((k, i) => i < 3 || i > 12 || k === '.' ? k : i === 4 + y * 2 || i === 5 + y * 2 ? 'R' : i === 6 + y * 2 ? 'Y' : k).join(''));
+const set = (map, nco) => { const f = nco ? sash(BODY) : BODY, o = {}; for (const [d, h, b, fl] of [['d', HEAD, f], ['u', BACK, BB], ['r', SIDE, f], ['l', SIDE, f, 1]]) o[d] = LEG.map(l => mk([...h, ...b, ...l], map, fl)); return o; };
+const SK = [{}, { S: '#c98556', s: '#a5653c', P: '#b8573f' }, { S: '#f4cfa6', s: '#dba777' }];
+const men = [...SK.map(m => set(m)), ...SK.map(m => set({ ...m, N: '#e9c53c' }))], boss = set({}, 1), mad = set({ S: '#dd5a40', s: '#b33f2b', P: '#c23a2b' }, 1); // 0～2 三連綠、3～5 二連黃
+
+// ───── 營區：兩棟寢室，中間廁所。前面集合場，後面飲料機 ─────
+const TX = 350, SW = 23, stallX = i => TX + 4 + (i < 8 ? i : i - 8) * SW; // 上排 1～8，下排 9～15，第 16 格是洗手台
+const walls = [[0, 0, W, 8, ''], [0, 0, 6, H, ''], [W - 6, 0, 6, H, ''], [0, H - 6, W, 6, '']];
+const building = (a, b, side, front) => { walls.push([a, 74, b - a, 16, 'top']); for (const [X, open] of [[a, side.includes('l')], [b - 4, side.includes('r')]]) open ? walls.push([X, 74, 4, 64, 'side'], [X, 172, 4, 64, 'side']) : walls.push([X, 74, 4, 162, 'side']);
+  front ? walls.push([a, 229, front - 14 - a, 7, 'bot'], [front + 14, 229, b - front - 14, 7, 'bot']) : walls.push([a, 229, b - a, 7, 'bot']); };
+const DORM = [10, 570], UW = 42; building(10, 322, 'r', 10 + 4 + UW * 3 + 21); building(TX, 542, 'lr'); building(570, 882, 'l', 570 + 4 + UW * 3 + 21);
+// 一組鋁床四個人（上下鋪各兩張）。上排 7 組、下排 6 組，一間 52 張床。組與組之間是內務櫃
+const units = DORM.flatMap((d, k) => [0, 1].flatMap(row => [0, 1, 2, 3, 4, 5, 6].filter(i => !(row && i === 3)).map(i => ({ k, row, x: d + 6 + i * UW, y: row ? 184 : 90 }))));
+const lockers = units.map(u => ({ k: u.k, row: u.row, x: u.x + 29, y: u.y, open: 0 }));
+let stalls = [], me, sgt, b2, npc, folk, time, poo, tick = 0, frozen = 0, safe = 0, run = false, says = [], vx = 0, vy = 0, paper = 0, prints = [], muck = [], sx = 0, sy = 0, shoe = 0, fast = 0, sip = 0, mine, tried = 0, talk = null, acts = [];
+const solidAt = (X, Y) => { const h = (a, b, w, d) => X + 4 > a && X - 4 < a + w && Y > b && Y - 5 < b + d; if (walls.some(w => h(...w))) return true;
+  if (h(422, 12, 20, 24) || h(450, 12, 20, 24) || h(504, 284, 5, 5) || h(stallX(15), 184, 23, 45)) return true;
+  if (units.some(u => h(u.x, u.y, 28, u.row ? 45 : 40)) || lockers.some(l => h(l.x, l.y, 12, l.row ? 45 : 38))) return true;
+  return stalls.some((s, i) => h(s.x - 1, s.up ? 90 : 184, 2, s.up ? 36 : 45) || !s.open && (s.up ? h(s.x, 90, SW, 36) : h(s.x, 180, SW, 49))); };
+const seen = (a, b, c, d) => { for (let i = 1; i < 14; i++) { const X = a + (c - a) * i / 14, Y = b + (d - b) * i / 14; if (walls.some(([p, q, w, h]) => X > p && X < p + w && Y > q && Y < q + h)) return false; } return true; };
+
+// ───── 對話 ─────
+const CHAT = [['昨天拉了嗎', '拉了，兩顆', '兩顆也算拉？'], ['她已讀我三天', '我連已讀都沒有'], ['台積電今天多少', '你又沒有手機', '心裡還是會痛'], ['你聞到了嗎', '不是我', '我沒有問是誰'], ['我棉被三天沒打開', '那你蓋什麼', '蓋外套'], ['聽說晚餐有雞腿', '昨天也這樣說'], ['我襪子少一隻', '剛剛有人沒帶紙'],
+  ['退伍第一件事？', '坐著大便，鎖門'], ['我五天沒大了', '難怪你講話有味道'], ['班長剛剛笑了', '快跑'], ['蚊帳到底怎麼折', '用罵的'], ['我打呼很大聲嗎', '夜哨以為地震'], ['餅乾分你一片', '哪來的', '床板下面'], ['還有幾天退伍', '不要問，會怕'], ['我學會站著睡了', '我看到了，班長也看到了'], ['這張是我家的狗', '牠過得比你好'], ['我媽問我瘦了沒', '你怎麼說', '我說鋼盔變鬆了'], ['欸，借我奇異筆', '你又要在門板上寫什麼']];
+const LOOT = ['內務折得比你好', '一包泡麵，沒有熱水', '女友照片，貼了三張', '止癢液，十二罐', '成功本，全新的', '一隻襪子', '甘油球，還沒拆', '一張發票，沒中', '報紙包的《軍事地理》', '一封寫到一半的信', '三個月前的饅頭'];
+const BUSY = ['有人！', '裡面有人啦', '不要推！', '還要很久', '……噓', '你有紙嗎'], PUFF = ['呼——', '舒服', '不要進去', '我腳麻了'];
+const say = (who, t, n = 110, red) => { says = says.filter(s => s.who !== who); says.push({ who, t, n, red }); };
+
+// ───── 開局 ─────
+const splat = (cx, cy, n, r) => Array.from({ length: n }, () => { const a = Math.random() * 6.3, d = Math.random() ** .7 * r, z = 1 + rnd(3); return [Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * .75), z + rnd(2), z, pick(['#7a4a24', '#5e3719', '#91602f'])]; });
+const dress = s => { const cx = s.x + 11, ty = s.up ? 103 : 212; s.gore = s.t === 'boom' ? [...splat(cx, ty, 46, 11), ...splat(cx, s.up ? 97 : 200, 26, 10)] : s.t === 'dirty' ? splat(cx, ty, 8, 6) : s.t === 'dead' ? splat(cx, ty, 14, 7) : []; };
+const kinds = () => { const a = [...Array(7).fill('busy'), 'dead', 'dead', 'boom', 'boom', 'boom', 'dirty', 'dirty', 'clean']; for (let i = 14; i; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function start() {
+  tick = 0; frozen = safe = shoe = fast = sip = tried = sx = sy = 0; says = []; prints = []; talk = null; b2 = null; time = 90 * 60; poo = .34; paper = rnd(2);
+  me = { x: 446, y: 322, d: 'u', f: 0 }; sgt = { x: 300, y: 264, d: 'r', f: 0, k: 0 };
+  stalls = kinds().map((t, i) => { const s = { i, t, up: i < 8, x: stallX(i), open: false, tag: '', shake: 0, stay: 500 + rnd(3600) }; dress(s); return s; });
+  muck = []; for (const s of stalls) if (s.t === 'boom' || s.t === 'dead') { const y = s.up ? 137 : 171; muck.push({ x: s.x + 11, y, r: s.t === 'boom' ? 13 : 11, wet: s.t === 'dead', px: s.t === 'boom' ? splat(s.x + 11, y, 34, 15) : splat(s.x + 11, y, 7, 11) }); }
+  lockers.forEach(l => { l.open = 0; l.seen = 0; l.loot = pick(LOOT); });
+  const u = pick(units.filter(u => u.k === 0)), side = rnd(2); mine = { u, side, x: u.x + 7 + side * 14, l: lockers[units.indexOf(u)] };
+  npc = [0, 1, 2, 3, 4].map(i => ({ x: [380, 520, 300, 600, 460][i], y: 300 + i * 7, d: 'u', f: 0, s: .66 + i * .07, wait: [20, 90, 420, 900, 1500][i], k: 0, skin: [0, 3, 1, 4, 2][i], runner: 1 }));
+  // 寢室裡的鄰兵：兩個一組，靠近就聽得到他們在聊什麼
+  folk = []; for (const [k, xs] of [[0, [40, 110, 200, 268]], [1, [40, 130, 250]]]) for (const a of xs) { const y = 146 + rnd(22), X = DORM[k] + a + rnd(12); folk.push([{ x: X, y, d: 'r', f: 0, skin: k * 3 + rnd(3) }, { x: X + 19, y: y + rnd(4), d: 'l', f: 0, skin: k * 3 + rnd(3) }]); }
+  folk.push([{ x: 484, y: 50, d: 'l', f: 0, skin: 1 }, { x: 410, y: 50, d: 'r', f: 0, skin: 5 }]);
+  acts = [...stalls.map(s => ({ a: s.x + 3, b: s.x + SW - 3, y: s.up ? 126 : 180, up: s.up, need: 16, fn: () => knock(s), off: () => s.open })),
+    ...lockers.map(l => ({ a: l.x, b: l.x + 12, y: l.row ? 184 : 128, up: !l.row, need: 12, fn: () => locker(l) })),
+    ...units.flatMap(u => [0, 1].map(i => ({ a: u.x + i * 14 + 1, b: u.x + i * 14 + 14, y: u.row ? 184 : 130, up: !u.row, need: 34, fn: () => bed(u, i) }))),
+    { a: 420, b: 470, y: 36, up: true, need: 24, fn: vend }];
+  acts.forEach(a => a.n = 0); run = true; $('end').hidden = true;
+}
+const fin = (t, s) => { run = false; $('et').textContent = t; $('ex').textContent = s; $('go').textContent = '再衝一次'; $('end').hidden = false; $('stick').hidden = true; vx = vy = 0; };
+
+// ───── 頂住東西會發生的事 ─────
+function knock(s) { tried++; const at = { x: s.x + 11, y: s.up ? 124 : 200 };
+  if (s.t === 'busy') { s.shake = 20; s.tag = 'busy'; say(at, pick(BUSY), 80); return; }
+  s.open = true; s.shake = 6; if (s.t === 'boom') { say(me, pick(['……牆上也有', '這是人拉的嗎', '天花板怎麼會有', '我眼睛好痛']), 110); poo += .01; } else if (s.t === 'dead') say(me, pick(['滿出來了', '水在往外流', '它在冒泡']), 90); else if (s.t === 'dirty') say(me, pick(['前一位沒沖', '還可以……吧', '還是溫的']), 100); else say(me, pick(['乾淨的！', '找到了！', '謝天謝地']), 100); }
+function locker(l) { if (l.open) { l.open = 0; return; } l.open = 1;
+  if (l === mine.l) { if (!l.seen) { l.seen = 1; paper += 3; say(me, '我的櫃子，衛生紙三張', 130); } else say(me, '只剩蚊帳了', 90); return; }
+  const o = folk.flat().find(f => Math.hypot(f.x - me.x, f.y - me.y) < 60); if (o && Math.random() < .35) { talk = null; o.d = me.x > o.x ? 'r' : 'l'; say(o, pick(['喂，那是我的櫃子', '你在找什麼', '翻完要折回去喔']), 110); } else say(me, l.k ? '隔壁連的，快關起來' : l.loot, 120); }
+function bed(u, i) { if (u !== mine.u || i !== mine.side) { say(me, pick(['不是我的床', '這張有腳味', '他的豆腐比我方']), 80); return; }
+  me.lie = 190; me.bx = me.x; me.by = me.y; say(me, '躺一下就好……', 80); }
+function vend() { if (sip) { say(me, '沒有零錢了', 80); return; } sip = 1; fast = 900; poo += .06; say(me, '冰咖啡，肚子醒了', 120); }
+
+// ───── 每一格時間（一秒六十格）─────
+const walk = (o, tx, ty, s) => { const a = tx - o.x, b = ty - o.y, l = Math.hypot(a, b); if (l < s + .2) return true; o.x += a / l * s; o.y += b / l * s; o.f += s; o.d = Math.abs(a) > Math.abs(b) ? a > 0 ? 'r' : 'l' : b > 0 ? 'd' : 'u'; return false; };
+const PAT = [[300, 264], [600, 264], [600, 306], [336, 306], [336, 52], [556, 52], [556, 264]];
+function step() {
+  tick++; time--; poo += .00011; says.forEach(s => s.n--); says = says.filter(s => s.n > 0); if (frozen) frozen--; if (safe) safe--; if (fast) fast--;
+  // 躺床：先躺下，再被罵
+  if (me.lie) { me.lie--; me.x = mine.x; me.y = mine.u.row ? 212 : 118; me.d = 'd'; if (me.lie === 105) { const far = X => Math.min(...folk.flat().map(f => Math.abs(f.x - X))), X = [-46, -34, -24, 24, 34, 46].map(d => me.bx + d).filter(X => X > 24 && X < 308).sort((a, b) => far(b) - far(a))[0]; b2 = { x: X, y: 158, d: X < me.bx ? 'r' : 'l', f: 0, n: 330 }; says = []; say(b2, pick(['下課誰准你躺的！', '棉被是給你睡的嗎！', '床是用來看的！']), 130, 1); } if (!me.lie) { me.x = me.bx; me.y = me.by; frozen = 150; safe = 300; say(b2, '伏地挺身，預備！', 130, 1); } }
+  if (b2 && --b2.n < 0) b2 = null;
+  const wet = muck.find(m => Math.hypot(m.x - me.x, (m.y - me.y) * 1.3) < m.r);
+  if (!frozen && !me.lie) { const l = Math.hypot(vx, vy), z = (fast ? 1.5 : 1.18) * Math.min(1, l), tx = l > .15 ? vx / l * z : 0, ty = l > .15 ? vy / l * z : 0, k = wet ? .045 : 1; sx += (tx - sx) * k; sy += (ty - sy) * k; // 踩到就會滑
+    if (!solidAt(me.x + sx, me.y)) me.x += sx; else if (wet) sx = 0; if (!solidAt(me.x, me.y + sy)) me.y += sy; else if (wet) sy = 0;
+    const m = Math.hypot(sx, sy); if (m > .15) { me.f += m; if (l > .15) me.d = Math.abs(vx) > Math.abs(vy) ? vx > 0 ? 'r' : 'l' : vy > 0 ? 'd' : 'u'; }
+    if (wet) { if (!shoe) say(me, pick(['踩到了……', '軟的', '不要看腳下']), 100); shoe = 26; }
+    if (shoe && me.f - (me.fp || 0) > 7) { me.fp = me.f; shoe--; prints.push([Math.round(me.x) + (shoe % 2 ? 2 : -4), Math.round(me.y) - 1]); if (prints.length > 160) prints.shift(); }
+    for (const a of acts) { const near = me.x > a.a - 1 && me.x < a.b + 1 && !(a.off && a.off()) && (a.up ? me.y - a.y > 0 && me.y - a.y < 8 && vy < -.35 : a.y - me.y > -2 && a.y - me.y < 5 && vy > .35); if (!near) a.n = 0; else if (++a.n === a.need) a.fn(); } }
+  if (walk(sgt, ...PAT[sgt.k], frozen && !b2 ? 0 : .58)) sgt.k = (sgt.k + 1) % PAT.length;
+  // 其他人搶廁所；拉完的人走出來，留下什麼不一定
+  for (const n of npc) { if (n.in) continue; if (n.wait-- > 0) continue; const s = n.s0;
+    if (!s) { const L = stalls.filter(s => s.t === 'clean' || s.t === 'dirty'), ok = L.filter(s => s.t !== 'clean' || stalls.filter(q => q.t === 'clean').length > 1); n.s0 = pick(ok.length ? ok : [stalls[rnd(15)]]); n.k = 0; continue; }
+    const dy = s.up ? 134 : 178, R = n.out ? [[n.x, 155], [556, 155], [556, 300], [470 + n.s * 60, 300]] : [[336, 300], [336, 155], [s.x + 11, 155], [s.x + 11, dy]];
+    if (walk(n, ...R[n.k], n.s)) { n.k++; if (n.k === 4) { if (n.out) { n.out = 0; n.s0 = null; n.wait = 500; } else if (s.t === 'busy' || s.t === 'dead' || s.t === 'boom' || Math.abs(me.x - s.x - 11) < 17 && (s.up ? me.y < 132 : me.y > 173)) { // 你站在門口就不能搶，不然門會關在你身上
+      say(n, pick(['有人喔', '算了', '這間不行']), 60); n.s0 = null; n.k = 0; n.wait = 30; n.s0 = pick(stalls.filter(q => q !== s)); n.k = 2; } else { n.in = 1; s.t = 'busy'; s.open = false; s.tag = ''; s.guy = n; s.stay = 900 + rnd(1500); } } } }
+  for (const s of stalls) { if (s.shake) s.shake--; if (s.t === 'busy' && --s.stay < 0) { s.t = pick(['clean', 'clean', 'dirty', 'dirty', 'boom']); s.tag = ''; dress(s); const n = s.guy || { x: 0, y: 0, d: 'd', f: 0, s: .8, skin: rnd(6), runner: 1 }; if (!s.guy) npc.push(n); s.guy = null; n.in = 0; n.out = 1; n.k = 0; n.s0 = s; n.wait = 0; n.x = s.x + 11; n.y = s.up ? 134 : 178; say(n, s.t === 'boom' ? '不要進去' : pick(PUFF), 80); } }
+  // 聊天：只聽最近的那一組，一人一句
+  if (!talk && tick % 20 === 0 && !b2) { const g = folk.filter(g => Math.hypot((g[0].x + g[1].x) / 2 - me.x, g[0].y - me.y) < 74 && !(g.rest > tick))[0]; if (g) { const bad = stalls.filter(s => s.t === 'boom'), good = stalls.filter(s => s.t === 'clean'), r = Math.random(); talk = { g, i: 0, n: 0, L: r < .16 && bad.length ? [`第 ${pick(bad).i + 1} 間不要去`, '為什麼', '你去就知道了'] : r < .32 && good.length ? [`第 ${pick(good).i + 1} 間很乾淨`, '小聲一點'] : pick(CHAT) }; } }
+  if (talk && --talk.n < 0) { if (talk.i >= talk.L.length || Math.hypot(talk.g[0].x - me.x, talk.g[0].y - me.y) > 130) { talk.g.rest = tick + 200; talk = null; } else { const w = talk.g[talk.i % 2]; say(w, talk.L[talk.i], 100); talk.i++; talk.n = 88; } }
+  // 班長的視線
+  const a = me.x - sgt.x, b = me.y - sgt.y, l = Math.hypot(a, b), F = { r: [1, 0], l: [-1, 0], u: [0, -1], d: [0, 1] }[sgt.d]; if (!safe && !me.lie && l < 62 && (a * F[0] + b * F[1]) / l > .72 && seen(sgt.x, sgt.y, me.x, me.y)) { frozen = 130; safe = 360; say(sgt, '站住！跑什麼跑！', 130, 1); say(me, '報、報告……', 130); }
+  if (poo > .8 && tick % 420 === 0) say(me, '快忍不住了', 90);
+  const s = stalls.find(s => s.open && Math.abs(me.x - s.x - 11) < 9 && (s.up ? me.y < 117 : me.y > 201)); if (run && s && s.t !== 'busy') { if (s.t === 'dead') { if (tick % 90 === 0) say(me, '坐下去會濕到背', 80); } else { const N = `第 ${s.i + 1} 間，推了 ${tried} 扇門，下課還剩 ${Math.ceil(time / 60)} 秒。`, Q = paper ? `口袋有 ${paper} 張衛生紙。` : '然後你摸了摸口袋。沒有紙。你看向自己的襪子。'; fin({ clean: '坐下了！', dirty: '坐下了……有點溫', boom: '你在現場坐下了' }[s.t], N + (s.t === 'boom' ? '牆上有，地上有，現在你身上也有。' : '') + Q); } }
+  if (run && time <= 0) fin('哨音響了', `推了 ${tried} 扇門，一間都沒坐到。它說，下一節再見。`); if (run && poo >= 1) fin('來不及了', '世界很安靜，褲子很溫暖。');
+}
+
+// ───── 畫面 ─────
+const DIG = ['757', '262', '71747', '71717', '55711', '74717', '74757', '71111', '75757', '75717']; DIG[0] = '75557'; DIG[1] = '26227';
+const num = (g, n, X, Y, c) => { g.fillStyle = c; [...String(n)].forEach((d, k) => [...DIG[+d]].forEach((r, y) => { for (let b = 0; b < 3; b++) if (+r >> 2 - b & 1) g.fillRect(X + k * 4 + b, Y + y, 1, 1); })); };
+const px = (c, a, b, w, h) => { x.fillStyle = c; x.fillRect(a, b, w, h); }, box = (c, a, b, w, h) => { px(P.K, a - 1, b - 1, w + 2, h + 2); px(c, a, b, w, h); };
+const bg = document.createElement('canvas'); bg.width = W; bg.height = H; { const g = bg.getContext('2d'), r = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(a, b, w, h); }; let q = 7; const rn = () => (q = q * 16807 % 2147483647) / 2147483647;
+  r('#6f8544', 0, 0, W, H); for (let i = 0; i < 1100; i++) { const a = rn() * W | 0, b = rn() * H | 0; r(i % 3 ? '#5f7539' : '#839a54', a, b, 1, 2); r(i % 3 ? '#5f7539' : '#839a54', a + 2, b + 1, 1, 1); }
+  r('#b7a877', 10, 40, W - 20, 30); r('#b7a877', 322, 70, 28, 180); r('#b7a877', 542, 70, 28, 180); r('#b7a877', 230, 246, 432, 94); for (let a = 232; a < 660; a += 16) for (let b = 248; b < 338; b += 16) r((a >> 4) + (b >> 4) & 1 ? '#bfb081' : '#cabd92', a, b, Math.min(15, 660 - a), Math.min(15, 338 - b)); r('#b7a877', 10, 240, 220, 18); r('#b7a877', 662, 240, 220, 18); for (let a = 246; a < 650; a += 20) r('#fffaf0', a, 318, 10, 2);
+  for (const [a, b, f1, f2] of [[10, 322, '#caa878', '#c19e6d'], [TX, 542, '#cfe0dc', '#b9d0cb'], [570, 882, '#caa878', '#c19e6d']]) for (let i = a; i < b; i += 8) for (let j = 90; j < 236; j += 8) r((i - a + j - 90 >> 3) & 1 ? f1 : f2, i, j, Math.min(8, b - i), Math.min(8, 236 - j));
+  for (const [a, b, w, h, t] of walls) { if (t === 'top') { r('#4a5a33', a, b, w, 5); r('#efe4c0', a, b + 5, w, 11); r('#d3c594', a, b + 13, w, 3); r('#20211a', a, b - 1, w, 1); if (a !== TX) for (let i = a + 12; i < a + w - 16; i += 42) { r('#20211a', i, b + 6, 18, 8); r('#8fb7bd', i + 1, b + 7, 16, 6); r('#20211a', i + 9, b + 7, 1, 6); } } }
+  for (const [a, b, w, h, t] of walls) { if (t === 'side') r('#4a5a33', a, b, w, h - (b + h > 230 ? 7 : 0)); if (t === 'bot') { r('#4a5a33', a, b - 4, w, 4); r('#efe4c0', a, b, w, 7); r('#d3c594', a, b + 5, w, 2); r('#20211a', a, b + 7, w, 1); } }
+  // 走廊本來就很髒：水漬、衛生紙、來源不明的東西
+  for (let i = 0; i < 46; i++) { const a = TX + 8 + rn() * 176 | 0, b = 130 + rn() * 44 | 0; i % 4 ? r(i % 3 ? '#a9b98f' : '#9fbcc0', a, b, 2 + rn() * 5, 1 + rn() * 2) : (r('#fffaf0', a, b, 4, 3), r('#d9d2ba', a + 1, b + 2, 3, 1)); } for (let i = 0; i < 16; i++) r('#8a5a33', TX + 8 + rn() * 176 | 0, 130 + rn() * 44 | 0, 2, 1); }
+const unit = u => { const X = u.x, Y = u.y; box('#aab5b0', X, Y, 28, 40); for (const i of [0, 1]) { const a = X + 1 + i * 14, me_ = u === mine.u && i === mine.side; px('#3f9a6d', a, Y + 1, 12, 24); px('#348559', a, Y + 22, 12, 3); px('#fffaf0', a + 1, Y + 2, 10, 9); px('#d9d2ba', a + 1, Y + 9, 10, 2); px('#3f9a6d', a + 2, Y + 2, 8, 4); px('#5d6d3e', a + 3, Y + 1, 6, 3); if (me_) { px('#c23a2b', a + 3, Y + 15, 6, 4); px('#fffaf0', a + 4, Y + 16, 4, 1); } }
+  px('#7e8a85', X, Y + 25, 28, 2); px('#262a22', X + 1, Y + 27, 26, 9); for (const i of [0, 1]) { px('#fffaf0', X + 2 + i * 14, Y + 28, 9, 4); px('#3f9a6d', X + 1 + i * 14, Y + 32, 12, 3); px('#efe4c0', X + 4 + i * 14, Y + 37, 6, 2); } px('#aab5b0', X, Y + 25, 2, 15); px('#aab5b0', X + 13, Y + 25, 2, 15); px('#aab5b0', X + 26, Y + 25, 2, 15); };
+const lock = l => { const X = l.x + 1, Y = l.y; box('#7f8f74', X, Y + 2, 10, 34); px('#96a68a', X, Y + 2, 10, 5); if (l.open) { px('#23261b', X + 1, Y + 9, 8, 25); px('#c9bd92', X + 1, Y + 20, 8, 1); px('#5d6d3e', X + 2, Y + 14, 6, 6); px('#fffaf0', X + 2, Y + 24, 4, 4); px('#7a4a24', X + 5, Y + 28, 3, 5); box('#96a68a', X - 4, Y + 9, 3, 25); } else { px('#5f6f55', X + 1, Y + 10, 8, 1); px('#5f6f55', X + 2, Y + 13, 6, 1); px('#5f6f55', X + 2, Y + 15, 6, 1); px(P.Y, X + 7, Y + 22, 2, 3); if (l === mine.l) px(P.R, X + 2, Y + 28, 6, 3); } };
+const toilet = (s, X, Y) => { box('#fffaf0', X + 6, Y - 9, 10, 5); box(s.t === 'boom' ? '#cdb892' : '#fffaf0', X + 5, Y - 3, 12, 10); px(s.t === 'clean' ? '#8fb7bd' : '#7a4a24', X + 8, Y - 1, 6, 5); };
+const stall = s => { const X = s.x, j = s.shake ? (s.shake >> 1 & 1) * 2 - 1 : 0;
+  if (s.up) { px('#7f978f', X - 1, 88, 2, 38); px(P.K, X + 1, 90, 1, 36); if (s.open) { if (s.t === 'boom') px('#b9a57c', X + 2, 90, SW - 3, 36); toilet(s, X, 103); s.gore.forEach(([a, b, w, h, c]) => px(c, clamp(a, X + 2, X + 19), clamp(b, 90, 123), Math.min(w, 3), h)); box('#6f8544', X + 2, 104, 2, 21); }
+    else { px('#20211a', X + 2, 90, SW - 3, 10); box('#6b7f4a', X + 3 + j, 98, SW - 6, 26); px('#7d9259', X + 5 + j, 100, SW - 10, 10); num(x, s.i + 1, X + 10 + j, 103, '#fffaf0'); px(s.tag ? P.R : '#c9bd92', X + 17 + j, 113, 2, 4); if (s.tag) px(P.R, X + 6 + j, 117, 8, 2); } }
+  else { px('#7f978f', X - 1, 180, 2, 48); if (s.open) { if (s.t === 'boom') px('#b9a57c', X + 1, 184, SW - 2, 43); toilet(s, X, 214); s.gore.forEach(([a, b, w, h, c]) => px(c, clamp(a, X + 2, X + 19), clamp(b, 185, 225), Math.min(w, 3), h)); box('#6f8544', X + 2, 184, 2, 18); }
+    else { box('#55683a', X + 2 + j, 184, SW - 4, 42); px('#617645', X + 4 + j, 190, SW - 8, 33); box('#7d9259', X + 2 + j, 180, SW - 4, 4); num(x, s.i + 1, X + (s.i > 8 ? 8 : 10) + j, 200, '#fffaf0'); if (s.tag) px(P.R, X + 7 + j, 209, 9, 2); } } };
+const man = (o, S, y = o.y) => [y, () => { const m = Math.floor(o.f / 5) % 4, fr = [0, 1, 0, 2][m]; px('#0004', Math.round(o.x) - 6, Math.round(o.y) - 1, 12, 3); x.drawImage(S[o.d][fr], Math.round(o.x) - 8, Math.round(o.y) - 19 - (fr ? 1 : 0)); }];
+let vw = 180, vh = 220, cx = 0, cy = 0; const size = () => { const r = $('stage').getBoundingClientRect(), z = Math.max(2, Math.round(r.width / 176)); vw = Math.ceil(r.width / z); vh = Math.ceil(r.height / z); cv.width = vw; cv.height = vh; x.imageSmoothingEnabled = false; };
+function draw() {
+  cx = Math.round(W <= vw ? (W - vw) / 2 : clamp(me.x - vw / 2, 0, W - vw)); cy = Math.round(H <= vh ? (H - vh) / 2 : clamp(me.y - vh * .55, 0, H - vh)); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#3c4a2a'; x.fillRect(0, 0, vw, vh); x.translate(-cx, -cy); x.drawImage(bg, 0, 0);
+  for (const m of muck) { if (m.wet) for (let i = -m.r; i <= m.r; i += 2) { const w = Math.sqrt(m.r * m.r - i * i) | 0; px('#a8a878aa', m.x - w, m.y + i * .6 | 0, w * 2, 2); } m.px.forEach(([a, b, w, h, c]) => px(c, a, clamp(b, 127, 178), w, h)); } prints.forEach(([a, b]) => px('#6b4120', a, b, 2, 3));
+  { const F = { r: 0, l: Math.PI, u: -Math.PI / 2, d: Math.PI / 2 }[sgt.d]; if (Math.abs(sgt.x - me.x) < vw) { x.fillStyle = safe ? '#fffaf022' : '#e9b93c55'; for (let r = 6; r < 62; r += 3) for (let a = -.74; a <= .74; a += 3 / r) { const X = sgt.x + Math.cos(F + a) * r, Y = sgt.y + Math.sin(F + a) * r; if (seen(sgt.x, sgt.y, X, Y)) x.fillRect(X & ~1, Y & ~1, 2, 2); } } }
+  const on = X => X > cx - 50 && X < cx + vw + 20, L = [...units.filter(u => on(u.x)).map(u => [u.y + 38, () => unit(u)]), ...lockers.filter(l => on(l.x)).map(l => [l.y + 37, () => lock(l)]), ...stalls.filter(s => on(s.x)).map(s => [s.up ? s.open ? 104 : 125 : s.open ? 184 : 226, () => stall(s)]), [126, () => px('#7f978f', 537, 88, 2, 38)],
+    [200, () => { const X = stallX(15); px('#7f978f', X - 1, 180, 2, 48); box('#cfd9d4', X + 2, 186, 18, 40); for (const y of [189, 208]) { box('#fffaf0', X + 5, y, 11, 13); px('#8fb7bd', X + 7, y + 3, 7, 7); px('#7e8a85', X + 9, y - 1, 3, 4); } }],
+    ...[[422, '#c23a2b'], [450, '#27489b']].map(([a, c]) => [36, () => { px('#0004', a - 1, 36, 24, 3); box(c, a, 6, 20, 29); px('#fffaf0', a + 2, 10, 11, 14); for (let i = 0; i < 6; i++) px([P.Y, P.R, P.N][i % 3], a + 3 + i % 3 * 3, 11 + (i / 3 | 0) * 6, 2, 4); px(P.K, a + 3, 27, 10, 4); px(P.Y, a + 15, 12, 3, 5); }]),
+    [289, () => { px('#0004', 500, 287, 14, 3); box('#b9b08a', 502, 283, 9, 4); px(P.K, 506, 240, 2, 43); const w = Math.sin(tick / 14) > 0 ? 1 : 0; box('#c23a2b', 508, 241, 22, 13 + w); px('#27489b', 508, 241, 11, 7); px('#fff', 512, 243, 3, 3); }],
+    ...folk.flat().map(f => man(f, men[f.skin])), ...npc.filter(n => !n.in).map(n => man(n, men[n.skin])), man(sgt, frozen && !b2 ? mad : boss), ...(b2 ? [man(b2, mad)] : [])];
+  const up = frozen && b2 && !me.lie; L.push(me.lie ? [mine.u.y + 39, () => { x.drawImage(men[0].d[0], 0, 0, 16, 13, Math.round(mine.x) - 8, mine.u.y + 1, 16, 13); box('#fffaf0', Math.round(mine.x) - 6, mine.u.y + 13, 12, 11); }] : man(up ? { ...me, d: 'u', y: me.y + (tick >> 3 & 1) * 2 } : me, men[0]));
+  L.filter(Boolean).sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
+  // 蒼蠅和臭氣
+  for (const s of stalls) if (on(s.x) && (s.t === 'boom' && s.open || s.t === 'dead' && s.open)) for (let i = 0; i < 4; i++) { const f = tick / 9 + i * 1.7 + s.i; px(P.K, s.x + 11 + Math.sin(f) * 8 | 0, (s.up ? 104 : 206) + Math.cos(f * 1.4) * 9 | 0, 1, 1); }
+  for (const m of muck) if (!m.wet && on(m.x)) for (let i = 0; i < 3; i++) { const h = (tick / 3 + i * 9) % 24; px('#8fa34a99', m.x - 6 + i * 6 + Math.sin(h / 3) * 2 | 0, m.y - h | 0, 1, 3); }
+  if (run && !me.lie) { const X = Math.round(me.x), Y = Math.round(me.y) - 25 + (tick >> 4 & 1); px(P.K, X - 3, Y - 1, 7, 3); px(P.K, X - 2, Y + 2, 5, 1); px('#c23a2b', X - 2, Y, 5, 1); px('#c23a2b', X - 1, Y + 1, 3, 1); px('#c23a2b', X, Y + 2, 1, 1); }
+  $('tm').style.width = Math.max(0, time / 54) + '%'; $('pp').style.width = Math.min(100, poo * 100) + '%'; $('pa').textContent = `衛生紙 ${paper} 張`;
+  const sw = $('stage').clientWidth, sh = $('stage').clientHeight, z = sw / vw, zy = sh / vh, at = (X, t) => { const h = [...t].length * 7.5 + 14; return clamp((X - cx) * z, h, sw - h); };
+  $('says').innerHTML = says.filter(s => s.who === me || s.red || Math.abs(s.who.x - cx - vw / 2) < vw / 2 + 6).map(s => `<div class="say ${s.red ? 'red' : ''}" style="left:${at(s.who.x, s.t)}px;top:${s.who === me && frozen ? (me.y - cy + 20) * zy : Math.max(30, (s.who.y - cy - 27) * zy)}px">${s.t}</div>`).join('');
+  // 招牌：廁所和你的床在畫面外時，貼在邊上指方向
+  $('signs').innerHTML = [['廁所', 446, 82, 1], ['三連寢室', 166, 82], ['二連寢室', 726, 82], ['你的床', mine.x, mine.u.row ? 238 : 84, 1, 1]].map(([t, X, Y, keep, m]) => { const s = (X - cx) * z, out = s < 0 ? '← ' : s > sw ? ' →' : ''; if (out && !keep) return ''; const T = out === ' →' ? t + out : out + t; return `<div class="sign ${m ? 'me' : ''}" style="left:${at(X, T)}px;top:${clamp((Y - cy) * zy, 14, sh - 14) + (m && out ? 24 : 0)}px">${T}</div>`; }).join('');
+}
+
+// ───── 操作 ─────
+let acc = 0, last = 0; const loop = t => { acc += Math.min(80, t - last || 0); last = t; while (acc > 16.6) { acc -= 16.6; if (run) step(); else tick++; } draw(); requestAnimationFrame(loop); };
+const st = $('stage'), sk = $('stick'); let o = null; st.onpointerdown = e => { if (!run || e.target.closest('button')) return; const r = st.getBoundingClientRect(); o = [e.clientX, e.clientY]; sk.hidden = false; sk.style.left = e.clientX - r.left + 'px'; sk.style.top = e.clientY - r.top + 'px'; sk.firstChild.style.transform = ''; try { st.setPointerCapture(e.pointerId); } catch (_) {} };
+st.onpointermove = e => { if (!o) return; let a = (e.clientX - o[0]) / 38, b = (e.clientY - o[1]) / 38; const l = Math.hypot(a, b); if (l > 1) { a /= l; b /= l; } vx = a; vy = b; sk.firstChild.style.transform = `translate(${a * 38}px,${b * 38}px)`; }; st.onpointerup = st.onpointercancel = () => { o = null; vx = vy = 0; sk.hidden = true; };
+const keys = {}, KM = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', w: 'u', s: 'd', a: 'l', d: 'r' }, kk = (e, v) => { const k = KM[e.key] || KM[(e.key || '').toLowerCase()]; if (!k) return; if (run) e.preventDefault(); keys[k] = v; vx = (keys.r ? 1 : 0) - (keys.l ? 1 : 0); vy = (keys.d ? 1 : 0) - (keys.u ? 1 : 0); }; addEventListener('keydown', e => kk(e, 1)); addEventListener('keyup', e => kk(e, 0));
+$('go').onclick = start; new ResizeObserver(size).observe(st); size(); start(); run = false; $('end').hidden = false; /*T*/requestAnimationFrame(loop);
+}</script></body></html>
