@@ -35,7 +35,7 @@ for (let s = 1; s <= N; s++) {
     if (pass && sc === 'meal' && w.t < 700 && !G.trip && G.fed == null) hit('還沒進門就在吃飯', at);
     if (q.k === 'run' && !(q.to > w.t)) hit('時間長度是零或負的', at); const B = bot(q, w, D, rnd, smart); if (B) { x = g.next(B.v); continue; }
     if (q.k === 'run') { if (!(q.to > w.t)) hit('時間長度是零或負的', at); while (w.t < q.to && !(q.until && q.until())) { if (q.push) w.me.loud = s % 7 === 0; w.step(); } x = g.next(q.btns && q.btns.length && rnd() < .05 ? rnd() * q.btns.length | 0 : undefined); }
-    else { let a = rnd() * q.opts.length | 0; if (smart) { const f = q.opts.findIndex(o => /衝了|就這間|第一張|再擦/.test(o[0])); if (f >= 0) a = f; } x = g.next(q.board ? 0 : (q.zones || q.dial) && rnd() < .9 ? 200 + (rnd() * (q.rub ? 8 : q.dial ? 31 : 5) | 0) : a); }
+    else { let a = rnd() * q.opts.length | 0; if (smart) { const f = q.opts.findIndex(o => /衝了|就這間|第一張|再擦/.test(o[0])); if (f >= 0) a = f; } x = g.next(q.board ? 0 : smart && sc === 'map' && q.zones && w.t >= me.urge ? 200 : (q.zones || q.dial) && rnd() < .9 ? 200 + (rnd() * (q.rub ? 8 : q.dial ? 31 : 5) | 0) : a); }
   }
   const G = w.g; if (!x.done) hit('停不下來', 'seed ' + s); else { if (!diary) hit('沒寫日記', 'seed ' + s); if (!/^(done|pants|gone|none)$/.test(G.end)) hit('結局不明 ' + G.end, 'seed ' + s);
     if (G.end === 'pants' && !oops) hit('拉在褲子上卻沒有畫面', 'seed ' + s);
